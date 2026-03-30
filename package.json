@@ -10,13 +10,15 @@
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
     "tsc": "tsc --noEmit",
-    "test:unit": "node --import=@yucacodes/ts  --test './src/**/*.unit.test.ts'"
+    "test:unit": "node --import=@yucacodes/ts --test './src/**/*.unit.test.ts'",
+    "test:integration:neon": "node --import=@yucacodes/ts --test './tests/integration/**/*.int.test.ts'",
+    "test:ci": "npm run -s test:unit && npm run -s test:integration:neon"
   },
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@wabot-dev/framework": "0.5.11"
+    "@wabot-dev/framework": "0.5.12"
   },
   "devDependencies": {
     "@swc/core": "1.15.21",

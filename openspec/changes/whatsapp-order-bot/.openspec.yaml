@@ -1,0 +1,21 @@
+name: whatsapp-order-bot
+description: Bot de WhatsApp para gestionar pedidos de productos físicos con pagos via Bold
+author: ricardobermudez
+createdAt: 2026-03-27
+status: proposed
+
+artifacts:
+  proposal:
+    path: proposal.md
+    status: done
+  design:
+    path: design.md
+    status: done
+    dependsOn: [proposal]
+  tasks:
+    path: tasks.md
+    status: done
+    dependsOn: [design]
+
+apply:
+  requires: [proposal, design, tasks]

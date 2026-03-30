@@ -1,0 +1,81 @@
+// Shared Module - Public exports
+
+export type {
+  Money,
+  PhoneNumber,
+  UUID,
+  Result,
+  Optional,
+  Timestamp,
+  PaginatedResult,
+  SortDirection,
+  QueryFilters,
+} from './types.js';
+
+export {
+  Money as MoneyUtil,
+  PhoneNumber as PhoneNumberUtil,
+  UUID as UUIDUtil,
+  Result as ResultUtil,
+  Optional as OptionalUtil,
+  Timestamp as TimestampUtil,
+} from './types.js';
+
+export {
+  DomainError,
+  ValidationError,
+  NotFoundError,
+  ConflictError,
+  UnauthorizedError,
+  PaymentError,
+  OrderStateError,
+  ProductUnavailableError,
+  InvalidModifierError,
+  BusinessHoursError,
+  CartError,
+  TimeoutError,
+  ExternalServiceError,
+  ErrorCode,
+  isDomainError,
+  isValidationError,
+  isNotFoundError,
+  isPaymentError,
+  isOrderStateError,
+} from './errors.js';
+
+export type {
+  DomainEvent,
+  EventBus,
+  OrderCreatedEvent,
+  OrderUpdatedEvent,
+  OrderConfirmedEvent,
+  OrderCancelledEvent,
+  OrderStatusChangedEvent,
+  OrderExpiredEvent,
+  PaymentCreatedEvent,
+  PaymentCompletedEvent,
+  PaymentFailedEvent,
+  PaymentExpiredEvent,
+  CartItemAddedEvent,
+  CartItemRemovedEvent,
+  CartClearedEvent,
+  CustomerRegisteredEvent,
+  CustomerUpdatedEvent,
+  ProductCreatedEvent,
+  ProductUpdatedEvent,
+  ProductAvailabilityChangedEvent,
+  NotificationSentEvent,
+  NotificationFailedEvent,
+  BusinessOpenedEvent,
+  BusinessClosedEvent,
+  OrderEvent,
+  PaymentEvent,
+  CartEvent,
+  CustomerEvent,
+  AdminEvent,
+  NotificationEvent,
+  BusinessHoursEvent,
+  AllEvents,
+} from './events.js';
+
+export { EventFactory } from './events.js';
