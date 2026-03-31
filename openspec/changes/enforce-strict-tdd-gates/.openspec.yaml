@@ -1,0 +1,21 @@
+name: enforce-strict-tdd-gates
+description: Política transversal de TDD estricto con bloqueos de merge y CI obligatorio
+author: ricardobermudez
+createdAt: 2026-03-30
+status: proposed
+
+artifacts:
+  proposal:
+    path: proposal.md
+    status: done
+  design:
+    path: design.md
+    status: done
+    dependsOn: [proposal]
+  tasks:
+    path: tasks.md
+    status: done
+    dependsOn: [design]
+
+apply:
+  requires: [proposal, design, tasks]

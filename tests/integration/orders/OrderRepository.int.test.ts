@@ -1,10 +1,10 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { OrderRepository } from '../../../src/modules/orders/infrastructure/OrderRepository.ts';
-import { Order } from '../../../src/modules/orders/domain/Order.ts';
-import { setupNeonTestContext, teardownNeonTestContext } from '../helpers/neonTestDb.ts';
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { OrderRepository } from '../../../src/modules/orders/infrastructure/OrderRepository.ts'
+import { Order } from '../../../src/modules/orders/domain/Order.ts'
+import { setupNeonTestContext, teardownNeonTestContext } from '../helpers/neonTestDb.ts'
 
-const hasNeon = Boolean(process.env.NEON_TEST_DATABASE_URL);
+const hasNeon = Boolean(process.env.NEON_TEST_DATABASE_URL)
 
 function buildOrder(overrides: Record<string, unknown> = {}) {
   return new Order({
@@ -31,57 +31,57 @@ function buildOrder(overrides: Record<string, unknown> = {}) {
     deliveryFee: 0,
     expiresAt: new Date(Date.now() - 120_000).toISOString(),
     ...overrides,
-  });
+  })
 }
 
 test(
   'OrderRepository: create/find/update/findAll/filter/delete in Neon',
   { skip: !hasNeon },
   async () => {
-    const ctx = await setupNeonTestContext();
-    const repo = new OrderRepository(ctx.pool, ctx.schemas.orders);
+    const ctx = await setupNeonTestContext()
+    const repo = new OrderRepository(ctx.pool, ctx.schemas.orders)
 
     try {
-      const first = buildOrder();
+      const first = buildOrder()
       const second = buildOrder({
         customerId: 'cust-int-2',
         customerPhone: '+573004445566',
         status: 'paid',
         expiresAt: undefined,
-      });
+      })
 
-      await repo.create(first);
-      await repo.create(second);
+      await repo.create(first)
+      await repo.create(second)
 
-      const found = await repo.find(first.id);
-      assert.ok(found);
-      assert.equal(found?.customerId, 'cust-int-1');
+      const found = await repo.find(first.id)
+      assert.ok(found)
+      assert.equal(found?.customerId, 'cust-int-1')
 
-      first.update({ notes: 'Sin ajonjolí' });
-      await repo.update(first);
-      const reread = await repo.find(first.id);
-      assert.equal(reread?.notes, 'Sin ajonjolí');
+      first.update({ notes: 'Sin ajonjolí' })
+      await repo.update(first)
+      const reread = await repo.find(first.id)
+      assert.equal(reread?.notes, 'Sin ajonjolí')
 
-      const all = await repo.findAll();
-      assert.equal(all.length, 2);
+      const all = await repo.findAll()
+      assert.equal(all.length, 2)
 
-      const byStatus = await repo.findByStatus('pending_payment');
-      assert.equal(byStatus.length, 1);
-      assert.equal(byStatus[0].id, first.id);
+      const byStatus = await repo.findByStatus('pending_payment')
+      assert.equal(byStatus.length, 1)
+      assert.equal(byStatus[0].id, first.id)
 
-      const byCustomer = await repo.findByCustomer('cust-int-2');
-      assert.equal(byCustomer.length, 1);
-      assert.equal(byCustomer[0].id, second.id);
+      const byCustomer = await repo.findByCustomer('cust-int-2')
+      assert.equal(byCustomer.length, 1)
+      assert.equal(byCustomer[0].id, second.id)
 
-      const expired = await repo.findExpiredBefore(new Date());
-      assert.equal(expired.length, 1);
-      assert.equal(expired[0].id, first.id);
+      const expired = await repo.findExpiredBefore(new Date())
+      assert.equal(expired.length, 1)
+      assert.equal(expired[0].id, first.id)
 
-      await repo.delete(first);
-      const afterDelete = await repo.find(first.id);
-      assert.equal(afterDelete, null);
+      await repo.delete(first)
+      const afterDelete = await repo.find(first.id)
+      assert.equal(afterDelete, null)
     } finally {
-      await teardownNeonTestContext(ctx);
+      await teardownNeonTestContext(ctx)
     }
-  }
-);
+  },
+)

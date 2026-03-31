@@ -225,16 +225,16 @@ CANCELLED  EXPIRED
 ---
 
 ### T3.3: Cart Service
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: High
 **Dependencies**: T3.2, T2.3
 
-- [ ] GetOrCreateCart for customer
-- [ ] AddItemToCart with modifiers validation
-- [ ] UpdateCartItemQuantity
-- [ ] RemoveItemFromCart
-- [ ] ClearCart
-- [ ] CalculateCartTotals
+- [x] GetOrCreateCart for customer
+- [x] AddItemToCart with modifiers validation
+- [x] UpdateCartItemQuantity
+- [x] RemoveItemFromCart
+- [x] ClearCart
+- [x] CalculateCartTotals
 
 **Files**:
 - `src/modules/orders/application/CartService.ts`
@@ -247,16 +247,16 @@ CANCELLED  EXPIRED
 ---
 
 ### T3.4: Order Service
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: High
 **Dependencies**: T3.3
 
-- [ ] CreateOrderFromCart use case
-- [ ] ConfirmOrder use case (customer confirmation)
-- [ ] UpdateOrderStatus use case (admin)
-- [ ] CancelOrder use case
-- [ ] GetOrderHistory for customer
-- [ ] ListOrders for admin with filters
+- [x] CreateOrderFromCart use case
+- [x] ConfirmOrder use case (customer confirmation)
+- [x] UpdateOrderStatus use case (admin)
+- [x] CancelOrder use case
+- [x] GetOrderHistory for customer
+- [x] ListOrders for admin with filters
 
 **Files**:
 - `src/modules/orders/application/OrderService.ts`
@@ -275,11 +275,11 @@ CANCELLED  EXPIRED
 **Priority**: High
 **Dependencies**: T1.3
 
-- [ ] Create Bold API client
-- [ ] Implement authentication with API key + secret
-- [ ] Define types for Bold API requests/responses
+- [x] Create Bold API client
+- [x] Implement authentication with API key + secret
+- [x] Define types for Bold API requests/responses
 - [ ] Setup webhook endpoint handler
-- [ ] Implement webhook signature verification
+- [x] Implement webhook signature verification
 
 **Files**:
 - `src/modules/payments/infrastructure/BoldClient.ts`
@@ -710,13 +710,14 @@ POST /webhooks/wabot (if needed for media)
 ## Phase 11: Testing & Polish (Week 5)
 
 ### T11.1: Unit Tests
-**Status**: 🔲 Pending
+**Status**: 🟡 In Progress
 **Priority**: Medium
 **Dependencies**: All above
 
-- [ ] Test domain models (Product, Order, Payment)
-- [ ] Test state machine transitions
-- [ ] Test price calculations with modifiers
+- [x] Test domain models (Product, Order)
+- [ ] Test domain model (Payment)
+- [x] Test state machine transitions
+- [x] Test price calculations with modifiers
 - [ ] Test repository methods
 
 **Files**:
@@ -730,20 +731,20 @@ POST /webhooks/wabot (if needed for media)
 ---
 
 ### T11.2: Integration Tests
-**Status**: 🔲 Pending
+**Status**: 🟡 In Progress
 **Priority**: Medium
 **Dependencies**: T11.1
 
 - [ ] Test Bold API integration (sandbox)
-- [ ] Test database operations
+- [x] Test database operations
 - [ ] Test full order flow
 
 **Files**:
 - `tests/integration/`
 
 **Acceptance Criteria**:
-- Integration tests run in CI
-- Sandbox environment for payments
+- [x] Integration tests run in CI
+- [ ] Sandbox environment for payments
 
 ---
 

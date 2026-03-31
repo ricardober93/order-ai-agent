@@ -1,26 +1,21 @@
 // Orders Module - Public exports
 
 // Domain
-export { Order } from './domain/Order.js';
-export {
-  OrderStatus,
-  OrderStateTransitions,
-} from './domain/OrderTypes.js';
+export { Order } from './domain/Order.ts'
+export { ORDER_STATUS, OrderStateTransitions } from './domain/OrderTypes.ts'
 export type {
+  OrderStatus,
   IOrderData,
   IOrderItemData,
   ICart,
   ICartItem,
   IOrderSummary,
-} from './domain/OrderTypes.js';
+} from './domain/OrderTypes.ts'
 
 // Application
-export { CartService } from './application/CartService.js';
-export { OrderService } from './application/OrderService.js';
-export type {
-  AddToCartRequest,
-  UpdateCartItemRequest,
-} from './application/CartService.js';
+export { CartService } from './application/CartService.ts'
+export { OrderService } from './application/OrderService.ts'
+export type { AddToCartRequest, UpdateCartItemRequest } from './application/CartService.ts'
 
 // Infrastructure
-export { OrderRepository } from './infrastructure/OrderRepository.js';
+export { OrderRepository } from './infrastructure/OrderRepository.ts'

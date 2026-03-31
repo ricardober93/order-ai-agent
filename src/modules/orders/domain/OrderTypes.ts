@@ -1,29 +1,28 @@
 // Orders domain interfaces for WhatsApp Order Bot
-// Following Wabot pattern: IStorableData -> Entity -> PgCrudRepository
+// Following Wabot pattern: IEntityData -> Entity -> PgCrudRepository
 
-import { type IStorableData } from '@wabot-dev/framework'
-import type { Money } from '../../shared/types.js'
-import type { IProductSnapshot, IModifierData } from '../../catalog/domain/CatalogTypes.js'
+import type { IEntityData } from '@wabot-dev/framework'
+import type { Money } from '../../shared/types.ts'
+import type { IProductSnapshot } from '../../catalog/domain/CatalogTypes.ts'
 
-// ============== Order Status ==============
+export const ORDER_STATUS = {
+  CART: 'cart',
+  PENDING_PAYMENT: 'pending_payment',
+  PAID: 'paid',
+  PREPARING: 'preparing',
+  READY: 'ready',
+  IN_TRANSIT: 'in_transit',
+  DELIVERED: 'delivered',
+  CANCELLED: 'cancelled',
+  EXPIRED: 'expired',
+} as const
 
-export enum OrderStatus {
-  CART = 'cart', // En construcción (no persistido aún)
-  PENDING_PAYMENT = 'pending_payment', // Esperando pago
-  PAID = 'paid', // Pago confirmado
-  PREPARING = 'preparing', // En preparación
-  READY = 'ready', // Listo para entrega
-  IN_TRANSIT = 'in_transit', // En camino
-  DELIVERED = 'delivered', // Entregado
-  CANCELLED = 'cancelled', // Cancelado
-  EXPIRED = 'expired', // Pago expirado
-}
+export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS]
 
-// ============== Order Item ==============
-
-export interface IOrderItemData extends IStorableData {
-  orderId: string // Reference to parent order
-  productSnapshot: IProductSnapshot // Snapshot at time of order
+export interface IOrderItemData {
+  id?: string
+  orderId: string
+  productSnapshot: IProductSnapshot
   quantity: number
   selectedModifiers: Array<{
     groupName: string
@@ -32,28 +31,25 @@ export interface IOrderItemData extends IStorableData {
     priceAdjustment: Money
   }>
   notes?: string
-  unitPrice: Money // Calculated with modifiers
-  subtotal: Money // unitPrice * quantity
+  unitPrice: Money
+  subtotal: Money
 }
 
-// ============== Order ==============
-
-export interface IOrderData extends IStorableData {
+export interface IOrderData extends IEntityData {
+  _type?: 'order'
   customerId: string
   customerPhone: string
   status: OrderStatus
-  items: IOrderItemData[] // Embedded items
+  items: IOrderItemData[]
   total: Money
   deliveryAddress: string
   deliveryFee: Money
-  paymentId?: string // Reference to payment
+  paymentId?: string
   paymentStatus?: 'pending' | 'completed' | 'failed' | 'expired'
   notes?: string
-  expiresAt?: string // ISO date for payment expiration
-  deliveredAt?: string // ISO date when delivered
+  expiresAt?: string
+  deliveredAt?: string
 }
-
-// ============== Cart (Transient) ==============
 
 export interface ICartItem {
   productId: string
@@ -81,21 +77,17 @@ export interface ICart {
   updatedAt: Date
 }
 
-// ============== State Machine Transitions ==============
-
 export const OrderStateTransitions: Record<OrderStatus, OrderStatus[]> = {
-  [OrderStatus.CART]: [OrderStatus.PENDING_PAYMENT, OrderStatus.CANCELLED],
-  [OrderStatus.PENDING_PAYMENT]: [OrderStatus.PAID, OrderStatus.EXPIRED, OrderStatus.CANCELLED],
-  [OrderStatus.PAID]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
-  [OrderStatus.PREPARING]: [OrderStatus.READY, OrderStatus.CANCELLED],
-  [OrderStatus.READY]: [OrderStatus.IN_TRANSIT, OrderStatus.CANCELLED],
-  [OrderStatus.IN_TRANSIT]: [OrderStatus.DELIVERED],
-  [OrderStatus.DELIVERED]: [], // Terminal state
-  [OrderStatus.CANCELLED]: [], // Terminal state
-  [OrderStatus.EXPIRED]: [OrderStatus.CART, OrderStatus.PENDING_PAYMENT], // Can retry payment
+  [ORDER_STATUS.CART]: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.PENDING_PAYMENT]: [ORDER_STATUS.PAID, ORDER_STATUS.EXPIRED, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.PAID]: [ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.PREPARING]: [ORDER_STATUS.READY, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.READY]: [ORDER_STATUS.IN_TRANSIT, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.IN_TRANSIT]: [ORDER_STATUS.DELIVERED],
+  [ORDER_STATUS.DELIVERED]: [],
+  [ORDER_STATUS.CANCELLED]: [],
+  [ORDER_STATUS.EXPIRED]: [ORDER_STATUS.CART, ORDER_STATUS.PENDING_PAYMENT],
 }
-
-// ============== Order Summary (for notifications) ==============
 
 export interface IOrderSummary {
   orderId: string
@@ -105,5 +97,5 @@ export interface IOrderSummary {
   itemCount: number
   total: Money
   deliveryAddress: string
-  estimatedDeliveryTime?: number // minutes
+  estimatedDeliveryTime?: number
 }
