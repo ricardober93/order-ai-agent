@@ -5,6 +5,7 @@ import { singleton } from '@wabot-dev/framework'
 import { PgCrudRepository } from '@wabot-dev/framework'
 import { Customer } from '../domain/Customer.ts'
 import { Pool } from 'pg'
+import { NotFoundError } from '../../shared/errors.ts'
 
 @singleton()
 export class CustomerRepository extends PgCrudRepository<Customer> {
@@ -57,7 +58,7 @@ export class CustomerRepository extends PgCrudRepository<Customer> {
   async updateAddress(customerId: string, address: string): Promise<Customer> {
     const customer = await this.findById(customerId)
     if (!customer) {
-      throw new Error(`Customer ${customerId} not found`)
+      throw new NotFoundError('Customer', customerId)
     }
 
     customer.updateDefaultAddress(address)

@@ -2,8 +2,8 @@
 // Extends Entity<IOrderData> with state machine and business logic
 
 import { Entity } from '@wabot-dev/framework'
-import type { IOrderData, IOrderItemData, OrderStatus } from './OrderTypes.ts'
-import { ORDER_STATUS, OrderStateTransitions } from './OrderTypes.ts'
+import type { IOrderData, IOrderItemData, OrderStatus, ServiceMode } from './OrderTypes.ts'
+import { ORDER_STATUS, OrderStateTransitions, SERVICE_MODE } from './OrderTypes.ts'
 import type { Money } from '../../shared/types.ts'
 import { OrderStateError, ValidationError } from '../../shared/errors.ts'
 
@@ -15,6 +15,10 @@ export class Order extends Entity<IOrderData> {
 
   get customerPhone(): string {
     return this.data.customerPhone
+  }
+
+  get serviceMode(): ServiceMode {
+    return this.data.serviceMode ?? SERVICE_MODE.DELIVERY
   }
 
   get status(): OrderStatus {
@@ -126,7 +130,11 @@ export class Order extends Entity<IOrderData> {
 
   // Order confirmation
 
-  confirmOrder(deliveryAddress: string, deliveryFee: Money): void {
+  confirmOrder(
+    deliveryAddress: string,
+    deliveryFee: Money,
+    serviceMode: ServiceMode = SERVICE_MODE.DELIVERY,
+  ): void {
     if (this.data.status !== ORDER_STATUS.CART) {
       throw new ValidationError('Order already confirmed')
     }
@@ -135,13 +143,14 @@ export class Order extends Entity<IOrderData> {
       throw new ValidationError('Cannot confirm order with no items')
     }
 
-    if (!deliveryAddress.trim()) {
+    if (serviceMode === SERVICE_MODE.DELIVERY && !deliveryAddress.trim()) {
       throw new ValidationError('Delivery address is required')
     }
 
-    this.data.deliveryAddress = deliveryAddress
-    this.data.deliveryFee = deliveryFee
-    this.data.total = this.calculateItemsTotal() + deliveryFee
+    this.data.serviceMode = serviceMode
+    this.data.deliveryAddress = deliveryAddress.trim()
+    this.data.deliveryFee = serviceMode === SERVICE_MODE.PICKUP ? 0 : deliveryFee
+    this.data.total = this.calculateItemsTotal() + this.data.deliveryFee
     this.data.status = ORDER_STATUS.PENDING_PAYMENT
 
     // Set expiration (30 minutes)
@@ -187,6 +196,9 @@ export class Order extends Entity<IOrderData> {
   }
 
   markAsInTransit(): void {
+    if (this.serviceMode === SERVICE_MODE.PICKUP) {
+      throw new ValidationError('Pickup orders do not use in_transit status')
+    }
     this.transitionTo(ORDER_STATUS.IN_TRANSIT, 'Order out for delivery')
   }
 
@@ -261,6 +273,7 @@ export class Order extends Entity<IOrderData> {
     return {
       orderId: this.id,
       status: this.data.status,
+      serviceMode: this.serviceMode,
       customerPhone: this.data.customerPhone,
       itemCount: this.getItemCount(),
       total: this.data.total,

@@ -47,6 +47,17 @@ export class ProductRepository extends PgCrudRepository<Product> {
     )
   }
 
+  async findAllProducts(): Promise<Product[]> {
+    return this.query(
+      `
+      SELECT * FROM ${this.table}
+      WHERE (data->>'_type') = 'product'
+      ORDER BY (data->>'name') ASC
+    `,
+      [],
+    )
+  }
+
   async findByName(name: string): Promise<Product[]> {
     return this.query(
       `

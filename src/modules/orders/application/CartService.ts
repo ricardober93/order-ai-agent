@@ -4,7 +4,7 @@
 
 import { singleton } from '@wabot-dev/framework'
 import { Order } from '../domain/Order.ts'
-import { ORDER_STATUS, type ICart, type ICartItem } from '../domain/OrderTypes.ts'
+import { ORDER_STATUS, SERVICE_MODE, type ICart, type ICartItem, type ServiceMode } from '../domain/OrderTypes.ts'
 import type { Product } from '../../catalog/domain/Product.ts'
 import type { Customer } from '../../customers/domain/Customer.ts'
 import type { Money } from '../../shared/types.ts'
@@ -64,6 +64,7 @@ export class CartService {
     const newCart: ICart = {
       customerId,
       customerPhone,
+      serviceMode: SERVICE_MODE.DELIVERY,
       items: [],
       total: 0,
       deliveryFee: 0,
@@ -214,6 +215,7 @@ export class CartService {
     deliveryAddress: string,
     deliveryFee: Money,
     notes?: string,
+    serviceMode: ServiceMode = SERVICE_MODE.DELIVERY,
   ): Promise<Order> {
     const cart = cartStore.get(customerId)
     if (!cart) {
@@ -224,9 +226,12 @@ export class CartService {
       throw new ValidationError('Cannot confirm empty cart')
     }
 
-    if (!deliveryAddress.trim()) {
+    if (serviceMode === SERVICE_MODE.DELIVERY && !deliveryAddress.trim()) {
       throw new ValidationError('Delivery address is required')
     }
+
+    const effectiveDeliveryFee = serviceMode === SERVICE_MODE.PICKUP ? 0 : deliveryFee
+    const effectiveAddress = deliveryAddress.trim()
 
     // Build order data
     const orderData = {
@@ -248,14 +253,15 @@ export class CartService {
         unitPrice: item.unitPrice,
         subtotal: item.subtotal,
       })),
-      total: cart.total + deliveryFee,
-      deliveryAddress,
-      deliveryFee,
+      total: cart.total + effectiveDeliveryFee,
+      serviceMode,
+      deliveryAddress: effectiveAddress,
+      deliveryFee: effectiveDeliveryFee,
       notes,
     }
 
     const order = new Order(orderData)
-    order.confirmOrder(deliveryAddress, deliveryFee)
+    order.confirmOrder(effectiveAddress, effectiveDeliveryFee, serviceMode)
 
     await this.orderRepo.create(order)
 

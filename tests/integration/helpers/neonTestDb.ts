@@ -12,6 +12,7 @@ type NeonTestContext = {
     customers: string
     payments: string
     config: string
+    scheduling: string
   }
 }
 
@@ -29,11 +30,14 @@ export async function setupNeonTestContext(): Promise<NeonTestContext> {
     customers: `${runId}_customers`,
     payments: `${runId}_payments`,
     config: `${runId}_config`,
+    scheduling: `${runId}_scheduling`,
   }
 
   const migrationPath = resolve(process.cwd(), 'migrations/001_wabot_schema.sql')
   const sql = await readFile(migrationPath, 'utf8')
-  const rewritten = rewriteMigration(sql, schemas)
+  const schedulingMigrationPath = resolve(process.cwd(), 'migrations/002_scheduling_schema.sql')
+  const schedulingSql = await readFile(schedulingMigrationPath, 'utf8')
+  const rewritten = `${rewriteMigration(sql, schemas)}\n${rewriteMigration(schedulingSql, schemas)}`
 
   const client = await pool.connect()
   try {
@@ -73,4 +77,5 @@ function rewriteMigration(sql: string, schemas: NeonTestContext['schemas']): str
     .replace(/order_bot_customers/g, schemas.customers)
     .replace(/order_bot_payments/g, schemas.payments)
     .replace(/order_bot_config/g, schemas.config)
+    .replace(/order_bot_scheduling/g, schemas.scheduling)
 }

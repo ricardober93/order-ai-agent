@@ -19,6 +19,13 @@ export const ORDER_STATUS = {
 
 export type OrderStatus = (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS]
 
+export const SERVICE_MODE = {
+  DELIVERY: 'delivery',
+  PICKUP: 'pickup',
+} as const
+
+export type ServiceMode = (typeof SERVICE_MODE)[keyof typeof SERVICE_MODE]
+
 export interface IOrderItemData {
   id?: string
   orderId: string
@@ -39,6 +46,7 @@ export interface IOrderData extends IEntityData {
   _type?: 'order'
   customerId: string
   customerPhone: string
+  serviceMode?: ServiceMode
   status: OrderStatus
   items: IOrderItemData[]
   total: Money
@@ -70,6 +78,7 @@ export interface ICartItem {
 export interface ICart {
   customerId: string
   customerPhone: string
+  serviceMode?: ServiceMode
   items: ICartItem[]
   total: Money
   deliveryFee: Money
@@ -82,7 +91,7 @@ export const OrderStateTransitions: Record<OrderStatus, OrderStatus[]> = {
   [ORDER_STATUS.PENDING_PAYMENT]: [ORDER_STATUS.PAID, ORDER_STATUS.EXPIRED, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.PAID]: [ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.PREPARING]: [ORDER_STATUS.READY, ORDER_STATUS.CANCELLED],
-  [ORDER_STATUS.READY]: [ORDER_STATUS.IN_TRANSIT, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.READY]: [ORDER_STATUS.IN_TRANSIT, ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.IN_TRANSIT]: [ORDER_STATUS.DELIVERED],
   [ORDER_STATUS.DELIVERED]: [],
   [ORDER_STATUS.CANCELLED]: [],
@@ -92,6 +101,7 @@ export const OrderStateTransitions: Record<OrderStatus, OrderStatus[]> = {
 export interface IOrderSummary {
   orderId: string
   status: OrderStatus
+  serviceMode?: ServiceMode
   customerName?: string
   customerPhone: string
   itemCount: number

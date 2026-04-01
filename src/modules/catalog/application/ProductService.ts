@@ -8,6 +8,8 @@ import { Product } from '../domain/Product.ts'
 import type { IProductData, IModifierGroupData } from '../domain/CatalogTypes.ts'
 import type { Money } from '../../shared/types.ts'
 import { NotFoundError, ValidationError, ConflictError } from '../../shared/errors.ts'
+import { ImageService } from '../../media/application/ImageService.ts'
+import type { MediaFileInput } from '../../media/application/StorageProvider.ts'
 
 export interface CreateProductRequest {
   name: string
@@ -32,6 +34,7 @@ export class ProductService {
   constructor(
     private productRepo: ProductRepository,
     private categoryRepo: CategoryRepository,
+    private imageService: ImageService,
   ) {}
 
   async createProduct(request: CreateProductRequest): Promise<Product> {
@@ -133,6 +136,24 @@ export class ProductService {
     return product
   }
 
+  async updateProductImage(productId: string, file: MediaFileInput): Promise<Product> {
+    const product = await this.getProduct(productId)
+    const uploaded = await this.imageService.replaceProductImage(product.id, file, product.imageUrl)
+    product.changeImageUrl(uploaded.publicUrl)
+    await this.productRepo.update(product)
+    return product
+  }
+
+  async removeProductImage(productId: string): Promise<Product> {
+    const product = await this.getProduct(productId)
+    if (product.imageUrl) {
+      await this.imageService.deleteProductImage(product.imageUrl)
+      product.clearImageUrl()
+      await this.productRepo.update(product)
+    }
+    return product
+  }
+
   async deleteProduct(productId: string): Promise<void> {
     const product = await this.productRepo.findById(productId)
     if (!product) {
@@ -163,7 +184,7 @@ export class ProductService {
     if (options?.availableOnly !== false) {
       return this.productRepo.findAvailable()
     }
-    return this.productRepo.findAll()
+    return this.productRepo.findAllProducts()
   }
 
   async activateProduct(productId: string): Promise<Product> {

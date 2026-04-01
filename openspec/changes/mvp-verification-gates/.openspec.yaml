@@ -1,0 +1,25 @@
+name: mvp-verification-gates
+description: Gates de verificacion del MVP para typecheck, tests y evidencia de integracion
+author: ricardobermudez
+createdAt: 2026-04-01
+status: proposed
+
+artifacts:
+  proposal:
+    path: proposal.md
+    status: ready
+  design:
+    path: design.md
+    status: blocked
+    dependsOn: [proposal]
+  specs:
+    path: specs/**/*.md
+    status: blocked
+    dependsOn: [proposal]
+  tasks:
+    path: tasks.md
+    status: blocked
+    dependsOn: [design, specs]
+
+apply:
+  requires: [proposal, design, tasks]

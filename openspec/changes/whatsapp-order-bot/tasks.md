@@ -271,19 +271,19 @@ CANCELLED  EXPIRED
 ## Phase 4: Payments Module (Week 2-3)
 
 ### T4.1: Bold Integration Setup
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: High
 **Dependencies**: T1.3
 
 - [x] Create Bold API client
 - [x] Implement authentication with API key + secret
 - [x] Define types for Bold API requests/responses
-- [ ] Setup webhook endpoint handler
+- [x] Setup webhook endpoint handler
 - [x] Implement webhook signature verification
 
 **Files**:
 - `src/modules/payments/infrastructure/BoldClient.ts`
-- `src/modules/payments/infrastructure/BoldTypes.ts`
+- `src/modules/payments/domain/BoldTypes.ts`
 - `src/modules/payments/infrastructure/BoldWebhookHandler.ts`
 
 **Acceptance Criteria**:
@@ -294,14 +294,14 @@ CANCELLED  EXPIRED
 ---
 
 ### T4.2: Payment Domain
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: High
 **Dependencies**: T4.1
 
-- [ ] Create Payment entity
-- [ ] Define PaymentRepository interface
-- [ ] Implement PostgresPaymentRepository
-- [ ] Handle Bold payment states mapping
+- [x] Create Payment entity
+- [x] Define PaymentRepository interface
+- [x] Implement PostgresPaymentRepository
+- [x] Handle Bold payment states mapping
 
 **Files**:
 - `src/modules/payments/domain/Payment.ts`
@@ -314,13 +314,13 @@ CANCELLED  EXPIRED
 ---
 
 ### T4.3: Payment Service
-**Status**: 🔲 Pending
+**Status**: 🟡 In Progress
 **Priority**: High
 **Dependencies**: T4.2, T3.4
 
-- [ ] CreatePaymentLink use case
-- [ ] ProcessPaymentWebhook use case
-- [ ] HandlePaymentExpired use case (cron)
+- [x] CreatePaymentLink use case
+- [x] ProcessPaymentWebhook use case
+- [x] HandlePaymentExpired use case (cron)
 - [ ] RetryFailedPayments (optional)
 
 **Files**:
@@ -340,21 +340,19 @@ CANCELLED  EXPIRED
 - Webhook updates order and payment status
 - Expired payments handled by cron job
 
----
-
 ## Phase 5: Notifications Module (Week 3)
 
 ### T5.1: Owner Notification Service
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: Medium
 **Dependencies**: T3.4
 
-- [ ] Create notification templates
-- [ ] Implement WhatsApp notification sender
-- [ ] NotifyNewOrder handler
-- [ ] NotifyPaymentReceived handler
-- [ ] NotifyStatusChange handler
-- [ ] Format order summary for WhatsApp
+- [x] Create notification templates
+- [x] Implement WhatsApp notification sender
+- [x] NotifyNewOrder handler
+- [x] NotifyPaymentReceived handler
+- [x] NotifyStatusChange handler
+- [x] Format order summary for WhatsApp
 
 **Files**:
 - `src/modules/notifications/NotificationService.ts`
@@ -379,14 +377,14 @@ CANCELLED  EXPIRED
 ---
 
 ### T5.2: Customer Notification Service
-**Status**: 🔲 Pending
+**Status**: ✅ Completed
 **Priority**: Medium
 **Dependencies**: T5.1
 
-- [ ] OrderConfirmed template
-- [ ] PaymentReceived template
-- [ ] StatusUpdate template with visual progress
-- [ ] PaymentExpired template with new link option
+- [x] OrderConfirmed template
+- [x] PaymentReceived template
+- [x] StatusUpdate template with visual progress
+- [x] PaymentExpired template with new link option
 
 **Files**:
 - `src/modules/notifications/templates/CustomerTemplates.ts`
@@ -704,6 +702,61 @@ POST /webhooks/wabot (if needed for media)
 - Webhooks verify signatures
 - Payment updates process correctly
 - Duplicate webhooks handled idempotently
+
+---
+
+## Phase 10.4: Sales Orchestration Wiring
+
+### T10.4: Mindset Sales Module
+**Status**: ✅ Completed
+**Priority**: High
+**Dependencies**: T9.1, T10.2
+
+- [x] Create sales assistant mindset module with catalog, cart, order, and payment actions
+- [x] Register the sales module in `MyMindset` so Wabot exposes tools to the LLM
+- [x] Add request models with descriptions and validation for module arguments
+
+**Files**:
+- `src/modules/sales-assistant/SalesAssistantModule.ts`
+- `src/modules/sales-assistant/index.ts`
+- `src/mindsets/MyMindset.ts`
+
+**Acceptance Criteria**:
+- Module functions are discoverable by the framework
+- Module methods resolve customer context from the active chat
+- Sales actions can browse catalog, update cart, confirm orders, and create payment links
+
+---
+
+### T10.5: Bootstrap Module Registration
+**Status**: ✅ Completed
+**Priority**: High
+**Dependencies**: T10.4
+
+- [x] Import catalog, orders, payments, and notifications modules during application bootstrap
+- [x] Keep admin, customer, media, and scheduling modules registered at startup
+
+**Files**:
+- `src/run.ts`
+
+**Acceptance Criteria**:
+- Shared business services are registered in the DI container at startup
+- Sales assistant tools can resolve their dependencies when invoked
+
+---
+
+### T10.6: Sales Assistant Smoke Test
+**Status**: ✅ Completed
+**Priority**: Medium
+**Dependencies**: T10.4, T10.5
+
+- [x] Add a unit test that exercises catalog, cart, order confirmation, and payment link orchestration
+
+**Files**:
+- `src/modules/sales-assistant/SalesAssistantModule.unit.test.ts`
+
+**Acceptance Criteria**:
+- The orchestration module compiles and passes a focused smoke test
 
 ---
 

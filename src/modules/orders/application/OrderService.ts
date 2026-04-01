@@ -112,6 +112,20 @@ export class OrderService {
     return order
   }
 
+  async markOrderAsExpired(paymentId: string): Promise<Order> {
+    const order = await this.orderRepo.findByPaymentId(paymentId)
+    if (!order) {
+      throw new NotFoundError('Order by payment', paymentId)
+    }
+
+    order.markAsExpired()
+    await this.orderRepo.update(order)
+
+    await this.notificationService.notifyPaymentExpired(order)
+
+    return order
+  }
+
   // Called by payment webhook
   async markOrderAsPaid(paymentId: string): Promise<Order> {
     const order = await this.orderRepo.findByPaymentId(paymentId)

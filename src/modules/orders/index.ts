@@ -2,9 +2,10 @@
 
 // Domain
 export { Order } from './domain/Order.ts'
-export { ORDER_STATUS, OrderStateTransitions } from './domain/OrderTypes.ts'
+export { ORDER_STATUS, SERVICE_MODE, OrderStateTransitions } from './domain/OrderTypes.ts'
 export type {
   OrderStatus,
+  ServiceMode,
   IOrderData,
   IOrderItemData,
   ICart,

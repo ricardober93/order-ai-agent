@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Order } from './Order.ts'
 import { OrderStateError, ValidationError } from '../../shared/errors.ts'
+import { SERVICE_MODE } from './OrderTypes.ts'
 
 function buildCartOrder() {
   return new Order({
@@ -64,6 +65,20 @@ test('Order: total includes delivery fee on confirmation', () => {
   const order = buildCartOrder()
   order.confirmOrder('Calle 1 # 2-3', 2500)
   assert.equal(order.total, 12500)
+})
+
+test('Order: pickup orders can skip delivery and cannot go in_transit', () => {
+  const order = buildCartOrder()
+  order.confirmOrder('', 0, SERVICE_MODE.PICKUP)
+  order.markAsPaid()
+  order.startPreparation()
+  order.markAsReady()
+
+  assert.throws(() => order.markAsInTransit(), ValidationError)
+
+  order.markAsDelivered()
+  assert.equal(order.status, 'delivered')
+  assert.equal(order.serviceMode, SERVICE_MODE.PICKUP)
 })
 
 test('Order: cancellation allowed before delivered and forbidden after delivered', () => {

@@ -36,4 +36,18 @@ export class Customer extends Entity<ICustomerData> {
   clearDefaultAddress(): void {
     delete this.data.defaultAddress
   }
+
+  toContext(): {
+    id: string
+    phoneNumber: string
+    name?: string
+    defaultAddress?: string
+  } {
+    return {
+      id: this.id,
+      phoneNumber: this.phoneNumber,
+      name: this.name,
+      defaultAddress: this.defaultAddress,
+    }
+  }
 }

@@ -8,6 +8,7 @@ import {
 import { Order } from '../domain/Order.ts'
 import { ValidationError } from '../../shared/errors.ts'
 import { ORDER_STATUS, type OrderStatus } from '../domain/OrderTypes.ts'
+import { SERVICE_MODE } from '../domain/OrderTypes.ts'
 
 function buildOrder(status: OrderStatus, overrides: Record<string, unknown> = {}) {
   return new Order({
@@ -104,6 +105,24 @@ test('OrderService: invalid manual status transition is rejected', async () => {
 
   await assert.rejects(
     () => service.updateOrderStatus({ orderId: order.id, newStatus: ORDER_STATUS.EXPIRED }),
+    ValidationError,
+  )
+})
+
+test('OrderService: pickup orders cannot be moved to in_transit', async () => {
+  const order = buildOrder(ORDER_STATUS.READY, {
+    serviceMode: SERVICE_MODE.PICKUP,
+  })
+
+  const service = new OrderService(
+    buildRepo({
+      findById: async () => order,
+    }),
+    buildNotifications({}),
+  )
+
+  await assert.rejects(
+    () => service.updateOrderStatus({ orderId: order.id, newStatus: ORDER_STATUS.IN_TRANSIT }),
     ValidationError,
   )
 })

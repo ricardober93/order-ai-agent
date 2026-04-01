@@ -4,6 +4,7 @@ import { CartService } from './CartService.ts'
 import { Product } from '../../catalog/domain/Product.ts'
 import { Customer } from '../../customers/domain/Customer.ts'
 import { ValidationError } from '../../shared/errors.ts'
+import { SERVICE_MODE } from '../domain/OrderTypes.ts'
 
 function buildProduct() {
   return new Product({
@@ -157,4 +158,27 @@ test('CartService: confirmCart fails if empty and creates order when valid', asy
   assert.equal(order.status, 'pending_payment')
   assert.equal(order.total, 6000)
   assert.equal(await service.getCart(customer.id), undefined)
+})
+
+test('CartService: confirmCart supports pickup flow without address', async () => {
+  const product = buildProduct()
+  const customer = buildCustomer('cust-cart-5')
+  const service = new CartService(
+    { create: async () => {} },
+    { findById: async () => product },
+    { findById: async () => customer },
+  )
+
+  await service.addToCart({
+    customerId: customer.id,
+    customerPhone: customer.phoneNumber,
+    productId: 'prod-1',
+    quantity: 1,
+    selectedModifiers: [{ groupId: 'size', modifierId: 'std' }],
+  })
+
+  const order = await service.confirmCart(customer.id, '', 5000, undefined, SERVICE_MODE.PICKUP)
+  assert.equal(order.serviceMode, SERVICE_MODE.PICKUP)
+  assert.equal(order.deliveryFee, 0)
+  assert.equal(order.deliveryAddress, '')
 })
