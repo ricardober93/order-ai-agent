@@ -59,6 +59,7 @@ export interface BoldPaymentMethodsResponse {
 export interface BoldPaymentLinkDetails {
   api_version: number
   id: string
+  url?: string
   total: Money
   subtotal: Money
   tip_amount: Money
@@ -78,6 +79,69 @@ export interface BoldPaymentLinkResponse {
   errors: unknown[]
 }
 
+export const BOLD_WEBHOOK_OUTCOME = {
+  APPROVED: 'approved',
+  PENDING: 'pending',
+  FAILED: 'failed',
+  IGNORED: 'ignored',
+} as const
+
+export type BoldWebhookOutcome = (typeof BOLD_WEBHOOK_OUTCOME)[keyof typeof BOLD_WEBHOOK_OUTCOME]
+
+export interface BoldWebhookPayload {
+  payment_id: string
+  status: string
+  transaction_id?: string | null
+  payment_method?: BoldPaymentMethod | string | null
+  amount?: Money | number | string
+  currency?: string
+  [key: string]: unknown
+}
+
+export interface BoldWebhookParseResult {
+  payload: BoldWebhookPayload
+  outcome: BoldWebhookOutcome
+}
+
 export interface BoldWebhookSignatureVerifier {
   verifyWebhookSignature(rawBody: string | Buffer, signature: string): boolean
+}
+
+export function isBoldWebhookPayload(value: unknown): value is BoldWebhookPayload {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false
+  }
+
+  const payload = value as Record<string, unknown>
+  return typeof payload.payment_id === 'string' && payload.payment_id.trim().length > 0 &&
+    typeof payload.status === 'string' && payload.status.trim().length > 0
+}
+
+export function parseBoldWebhookPayload(rawBody: string | Buffer): BoldWebhookPayload {
+  const body = Buffer.isBuffer(rawBody) ? rawBody.toString('utf8') : rawBody
+  const parsed = JSON.parse(body) as unknown
+
+  if (!isBoldWebhookPayload(parsed)) {
+    throw new Error('Invalid Bold webhook payload')
+  }
+
+  return parsed
+}
+
+export function classifyBoldWebhookStatus(status: string): BoldWebhookOutcome {
+  const normalized = status.trim().toUpperCase()
+
+  if (['APPROVED', 'PAID', 'COMPLETED', 'SUCCESS', 'SUCCEEDED'].includes(normalized)) {
+    return BOLD_WEBHOOK_OUTCOME.APPROVED
+  }
+
+  if (['PENDING', 'IN_PROCESS', 'PROCESSING', 'WAITING', 'AUTHORIZED'].includes(normalized)) {
+    return BOLD_WEBHOOK_OUTCOME.PENDING
+  }
+
+  if (['DECLINED', 'REJECTED', 'FAILED', 'VOIDED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(normalized)) {
+    return BOLD_WEBHOOK_OUTCOME.FAILED
+  }
+
+  return BOLD_WEBHOOK_OUTCOME.IGNORED
 }

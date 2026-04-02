@@ -171,6 +171,10 @@ export class Order extends Entity<IOrderData> {
   }
 
   markAsPaid(): void {
+    if (this.data.status === ORDER_STATUS.PAID && this.data.paymentStatus === 'completed') {
+      return
+    }
+
     this.transitionTo(ORDER_STATUS.PAID, 'Payment completed')
     this.data.paymentStatus = 'completed'
   }

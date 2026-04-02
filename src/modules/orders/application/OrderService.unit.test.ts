@@ -127,6 +127,31 @@ test('OrderService: pickup orders cannot be moved to in_transit', async () => {
   )
 })
 
+test('OrderService: markOrderAsPaid is idempotent for already paid orders', async () => {
+  const order = buildOrder(ORDER_STATUS.PAID, { paymentStatus: 'completed' })
+  let updated = 0
+  let notified = 0
+
+  const service = new OrderService(
+    buildRepo({
+      findByPaymentId: async () => order,
+      update: async () => {
+        updated += 1
+      },
+    }),
+    buildNotifications({
+      notifyNewPaidOrder: async () => {
+        notified += 1
+      },
+    }),
+  )
+
+  const out = await service.markOrderAsPaid('PAY_1')
+  assert.equal(out.status, ORDER_STATUS.PAID)
+  assert.equal(updated, 0)
+  assert.equal(notified, 0)
+})
+
 test('OrderService: cancelOrder updates and returns order', async () => {
   const order = buildOrder(ORDER_STATUS.PENDING_PAYMENT)
   let updated = 0

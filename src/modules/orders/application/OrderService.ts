@@ -3,7 +3,7 @@
 
 import { singleton } from '@wabot-dev/framework'
 import { Order } from '../domain/Order.ts'
-import type { OrderStatus } from '../domain/OrderTypes.ts'
+import { ORDER_STATUS, type OrderStatus } from '../domain/OrderTypes.ts'
 import { NotFoundError, ValidationError, UnauthorizedError } from '../../shared/errors.ts'
 
 interface UpdateOrderStatusRequest {
@@ -131,6 +131,10 @@ export class OrderService {
     const order = await this.orderRepo.findByPaymentId(paymentId)
     if (!order) {
       throw new NotFoundError('Order by payment', paymentId)
+    }
+
+    if (order.status === ORDER_STATUS.PAID && order.paymentStatus === 'completed') {
+      return order
     }
 
     order.markAsPaid()

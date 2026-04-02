@@ -2,12 +2,13 @@ import {
   ChatAdapter,
   ChatRepository,
   container,
-  WabotChatAdapter,
+  Env,
   PgChatRepository,
   runRestControllers,
   runChatControllers,
-  Env,
+  WabotChatAdapter,
 } from '@wabot-dev/framework'
+import { Pool } from 'pg'
 import { MyChatController } from './controllers/MyChatController'
 import { ProdWhatsAppController } from './controllers/ProdWhatsAppController'
 import './modules/catalog/index.ts'
@@ -19,7 +20,7 @@ import './modules/admin/index.ts'
 import './modules/payments/index.ts'
 import { BoldWebhookController } from './modules/payments/infrastructure/BoldWebhookController'
 import './modules/scheduling/index.ts'
-import { Pool } from 'pg'
+
 const env = container.resolve(Env)
 const runtimeChannel = (process.env.BOT_CHANNEL ?? 'cmd').toLowerCase()
 
