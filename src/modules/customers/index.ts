@@ -1,0 +1,5 @@
+export { Customer } from './domain/Customer.ts'
+export type { ICustomerData } from './domain/Customer.ts'
+export { CustomerRepository } from './infrastructure/CustomerRepository.ts'
+export { CustomerService } from './application/CustomerService.ts'
+export type { CustomerContext } from './application/CustomerService.ts'

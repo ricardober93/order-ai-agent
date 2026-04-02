@@ -10,7 +10,7 @@ export type {
   PaginatedResult,
   SortDirection,
   QueryFilters,
-} from './types.js';
+} from './types.ts'
 
 export {
   Money as MoneyUtil,
@@ -19,7 +19,7 @@ export {
   Result as ResultUtil,
   Optional as OptionalUtil,
   Timestamp as TimestampUtil,
-} from './types.js';
+} from './types.ts'
 
 export {
   DomainError,
@@ -41,7 +41,7 @@ export {
   isNotFoundError,
   isPaymentError,
   isOrderStateError,
-} from './errors.js';
+} from './errors.ts'
 
 export type {
   DomainEvent,
@@ -76,6 +76,6 @@ export type {
   NotificationEvent,
   BusinessHoursEvent,
   AllEvents,
-} from './events.js';
+} from './events.ts'
 
-export { EventFactory } from './events.js';
+export { EventFactory } from './events.ts'

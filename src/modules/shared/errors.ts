@@ -7,11 +7,11 @@ export class DomainError extends Error {
   constructor(
     message: string,
     public readonly code: string,
-    public readonly context?: Record<string, unknown>
+    public readonly context?: Record<string, unknown>,
   ) {
-    super(message);
-    this.name = this.constructor.name;
-    Error.captureStackTrace(this, this.constructor);
+    super(message)
+    this.name = this.constructor.name
+    Error.captureStackTrace(this, this.constructor)
   }
 
   toJSON() {
@@ -20,7 +20,7 @@ export class DomainError extends Error {
       code: this.code,
       message: this.message,
       context: this.context,
-    };
+    }
   }
 }
 
@@ -28,11 +28,8 @@ export class DomainError extends Error {
  * Validation error for invalid inputs
  */
 export class ValidationError extends DomainError {
-  constructor(
-    message: string,
-    context?: Record<string, unknown>
-  ) {
-    super(message, 'VALIDATION_ERROR', context);
+  constructor(message: string, context?: Record<string, unknown>) {
+    super(message, 'VALIDATION_ERROR', context)
   }
 }
 
@@ -40,15 +37,8 @@ export class ValidationError extends DomainError {
  * Not found error for missing entities
  */
 export class NotFoundError extends DomainError {
-  constructor(
-    entity: string,
-    identifier: string | Record<string, unknown>
-  ) {
-    super(
-      `${entity} not found: ${JSON.stringify(identifier)}`,
-      'NOT_FOUND',
-      { entity, identifier }
-    );
+  constructor(entity: string, identifier: string | Record<string, unknown>) {
+    super(`${entity} not found: ${JSON.stringify(identifier)}`, 'NOT_FOUND', { entity, identifier })
   }
 }
 
@@ -56,11 +46,8 @@ export class NotFoundError extends DomainError {
  * Conflict error for duplicate or conflicting operations
  */
 export class ConflictError extends DomainError {
-  constructor(
-    message: string,
-    context?: Record<string, unknown>
-  ) {
-    super(message, 'CONFLICT', context);
+  constructor(message: string, context?: Record<string, unknown>) {
+    super(message, 'CONFLICT', context)
   }
 }
 
@@ -68,11 +55,8 @@ export class ConflictError extends DomainError {
  * Unauthorized error for permission issues
  */
 export class UnauthorizedError extends DomainError {
-  constructor(
-    message = 'Unauthorized access',
-    context?: Record<string, unknown>
-  ) {
-    super(message, 'UNAUTHORIZED', context);
+  constructor(message = 'Unauthorized access', context?: Record<string, unknown>) {
+    super(message, 'UNAUTHORIZED', context)
   }
 }
 
@@ -83,9 +67,9 @@ export class PaymentError extends DomainError {
   constructor(
     message: string,
     public readonly providerError?: unknown,
-    context?: Record<string, unknown>
+    context?: Record<string, unknown>,
   ) {
-    super(message, 'PAYMENT_ERROR', context);
+    super(message, 'PAYMENT_ERROR', context)
   }
 }
 
@@ -93,17 +77,13 @@ export class PaymentError extends DomainError {
  * Order state error for invalid transitions
  */
 export class OrderStateError extends DomainError {
-  constructor(
-    currentStatus: string,
-    targetStatus: string,
-    reason?: string
-  ) {
+  constructor(currentStatus: string, targetStatus: string, reason?: string) {
     super(
       `Cannot transition order from ${currentStatus} to ${targetStatus}` +
         (reason ? `: ${reason}` : ''),
       'ORDER_STATE_ERROR',
-      { currentStatus, targetStatus, reason }
-    );
+      { currentStatus, targetStatus, reason },
+    )
   }
 }
 
@@ -111,15 +91,11 @@ export class OrderStateError extends DomainError {
  * Product unavailable error
  */
 export class ProductUnavailableError extends DomainError {
-  constructor(
-    productId: string,
-    productName: string
-  ) {
-    super(
-      `Product "${productName}" is currently unavailable`,
-      'PRODUCT_UNAVAILABLE',
-      { productId, productName }
-    );
+  constructor(productId: string, productName: string) {
+    super(`Product "${productName}" is currently unavailable`, 'PRODUCT_UNAVAILABLE', {
+      productId,
+      productName,
+    })
   }
 }
 
@@ -127,17 +103,12 @@ export class ProductUnavailableError extends DomainError {
  * Invalid modifier error
  */
 export class InvalidModifierError extends DomainError {
-  constructor(
-    message: string,
-    productId: string,
-    modifierGroup?: string,
-    modifier?: string
-  ) {
+  constructor(message: string, productId: string, modifierGroup?: string, modifier?: string) {
     super(message, 'INVALID_MODIFIER', {
       productId,
       modifierGroup,
       modifier,
-    });
+    })
   }
 }
 
@@ -147,9 +118,9 @@ export class InvalidModifierError extends DomainError {
 export class BusinessHoursError extends DomainError {
   constructor(
     message = 'Business is currently closed',
-    public readonly nextOpenTime?: Date
+    public readonly nextOpenTime?: Date,
   ) {
-    super(message, 'BUSINESS_HOURS_ERROR', { nextOpenTime });
+    super(message, 'BUSINESS_HOURS_ERROR', { nextOpenTime })
   }
 }
 
@@ -157,11 +128,8 @@ export class BusinessHoursError extends DomainError {
  * Cart error
  */
 export class CartError extends DomainError {
-  constructor(
-    message: string,
-    context?: Record<string, unknown>
-  ) {
-    super(message, 'CART_ERROR', context);
+  constructor(message: string, context?: Record<string, unknown>) {
+    super(message, 'CART_ERROR', context)
   }
 }
 
@@ -169,15 +137,11 @@ export class CartError extends DomainError {
  * Timeout error
  */
 export class TimeoutError extends DomainError {
-  constructor(
-    operation: string,
-    timeoutMs: number
-  ) {
-    super(
-      `Operation "${operation}" timed out after ${timeoutMs}ms`,
-      'TIMEOUT',
-      { operation, timeoutMs }
-    );
+  constructor(operation: string, timeoutMs: number) {
+    super(`Operation "${operation}" timed out after ${timeoutMs}ms`, 'TIMEOUT', {
+      operation,
+      timeoutMs,
+    })
   }
 }
 
@@ -188,13 +152,12 @@ export class ExternalServiceError extends DomainError {
   constructor(
     service: string,
     message: string,
-    public readonly originalError?: unknown
+    public readonly originalError?: unknown,
   ) {
-    super(
-      `External service "${service}" error: ${message}`,
-      'EXTERNAL_SERVICE_ERROR',
-      { service, originalError }
-    );
+    super(`External service "${service}" error: ${message}`, 'EXTERNAL_SERVICE_ERROR', {
+      service,
+      originalError,
+    })
   }
 }
 
@@ -214,29 +177,29 @@ export const ErrorCode = {
   CART_ERROR: 'CART_ERROR',
   TIMEOUT: 'TIMEOUT',
   EXTERNAL_SERVICE_ERROR: 'EXTERNAL_SERVICE_ERROR',
-} as const;
+} as const
 
-export type ErrorCode = typeof ErrorCode[keyof typeof ErrorCode];
+export type ErrorCode = (typeof ErrorCode)[keyof typeof ErrorCode]
 
 /**
  * Check if error is a specific domain error type
  */
 export function isDomainError(error: unknown): error is DomainError {
-  return error instanceof DomainError;
+  return error instanceof DomainError
 }
 
 export function isValidationError(error: unknown): error is ValidationError {
-  return error instanceof ValidationError;
+  return error instanceof ValidationError
 }
 
 export function isNotFoundError(error: unknown): error is NotFoundError {
-  return error instanceof NotFoundError;
+  return error instanceof NotFoundError
 }
 
 export function isPaymentError(error: unknown): error is PaymentError {
-  return error instanceof PaymentError;
+  return error instanceof PaymentError
 }
 
 export function isOrderStateError(error: unknown): error is OrderStateError {
-  return error instanceof OrderStateError;
+  return error instanceof OrderStateError
 }

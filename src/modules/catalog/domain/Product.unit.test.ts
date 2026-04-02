@@ -1,6 +1,6 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { Product } from './Product.ts';
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { Product } from './Product.ts'
 
 function buildProduct() {
   return new Product({
@@ -33,38 +33,38 @@ function buildProduct() {
         ],
       },
     ],
-  });
+  })
 }
 
 test('Product: validates required modifier groups', () => {
-  const product = buildProduct();
-  const result = product.validateModifiers([]);
-  assert.equal(result.valid, false);
-  assert.ok(result.errors.some((e) => e.includes('Tamaño')));
-});
+  const product = buildProduct()
+  const result = product.validateModifiers([])
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((e) => e.includes('Tamaño')))
+})
 
 test('Product: validates minSelect and maxSelect constraints', () => {
-  const product = buildProduct();
+  const product = buildProduct()
 
-  const belowMin = product.validateModifiers([{ groupId: 'size', modifierId: 'small' }]);
-  assert.equal(belowMin.valid, false);
-  assert.ok(belowMin.errors.some((e) => e.includes('al menos 1')));
+  const belowMin = product.validateModifiers([{ groupId: 'size', modifierId: 'small' }])
+  assert.equal(belowMin.valid, false)
+  assert.ok(belowMin.errors.some((e) => e.includes('al menos 1')))
 
   const aboveMax = product.validateModifiers([
     { groupId: 'size', modifierId: 'small' },
     { groupId: 'extras', modifierId: 'queso' },
     { groupId: 'extras', modifierId: 'tocineta' },
     { groupId: 'extras', modifierId: 'huevo' },
-  ]);
-  assert.equal(aboveMax.valid, false);
-  assert.ok(aboveMax.errors.some((e) => e.includes('máximo 2')));
-});
+  ])
+  assert.equal(aboveMax.valid, false)
+  assert.ok(aboveMax.errors.some((e) => e.includes('máximo 2')))
+})
 
 test('Product: calculates price with modifier adjustments', () => {
-  const product = buildProduct();
+  const product = buildProduct()
   const price = product.calculatePrice([
     { groupId: 'size', modifierId: 'large' },
     { groupId: 'extras', modifierId: 'queso' },
-  ]);
-  assert.equal(price, 13200);
-});
+  ])
+  assert.equal(price, 13200)
+})

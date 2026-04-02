@@ -1,0 +1,229 @@
+import { singleton } from '@wabot-dev/framework'
+import {
+  BOLD_AMOUNT_TYPE,
+  BOLD_PAYMENT_METHOD,
+  type BoldCreatePaymentLinkRequest,
+  type BoldCreatePaymentLinkPayload,
+  type BoldWebhookSignatureVerifier,
+} from '../domain/BoldTypes.ts'
+import {
+  PAYMENT_STATUS,
+  Payment,
+} from '../domain/Payment.ts'
+import { NotFoundError, ValidationError } from '../../shared/errors.ts'
+import { UUID } from '../../shared/types.ts'
+import type { PaymentRepositoryPort } from '../infrastructure/PaymentRepository.ts'
+import type { Order } from '../../orders/domain/Order.ts'
+import { ORDER_STATUS } from '../../orders/domain/OrderTypes.ts'
+import { ScheduleService } from '../../scheduling/application/ScheduleService.ts'
+
+export interface PaymentGatewayPort extends BoldWebhookSignatureVerifier {
+  createPaymentLink(request: BoldCreatePaymentLinkRequest): Promise<BoldCreatePaymentLinkPayload>
+}
+
+export interface OrderRepositoryPort {
+  findById(id: string): Promise<Order | undefined>
+  findByPaymentId(paymentId: string): Promise<Order | undefined>
+  update(order: Order): Promise<void>
+}
+
+export interface NotificationServicePort {
+  notifyPaymentLinkSent(order: Order, checkoutUrl: string): Promise<void>
+  notifyNewPaidOrder(order: Order): Promise<void>
+  notifyPaymentExpired(order: Order): Promise<void>
+}
+
+export interface CreatePaymentLinkOptions {
+  callbackUrl: string
+  paymentMethods?: Array<typeof BOLD_PAYMENT_METHOD[keyof typeof BOLD_PAYMENT_METHOD]>
+  payerEmail?: string
+  imageUrl?: string
+}
+
+export interface BoldWebhookPayload {
+  payment_id?: string
+  status?: string
+  transaction_id?: string
+  order_id?: string
+  link_id?: string
+  data?: {
+    payment_id?: string
+    status?: string
+    transaction_id?: string
+    order_id?: string
+    link_id?: string
+  }
+}
+
+@singleton()
+export class PaymentService {
+  constructor(
+    private paymentRepo: PaymentRepositoryPort,
+    private orderRepo: OrderRepositoryPort,
+    private boldClient: PaymentGatewayPort,
+    private notificationService: NotificationServicePort,
+    private businessHoursService: ScheduleService,
+  ) {}
+
+  async createPaymentLink(
+    orderId: string,
+    options: CreatePaymentLinkOptions,
+  ): Promise<Payment> {
+    if (!options.callbackUrl?.trim()) {
+      throw new ValidationError('callbackUrl is required to create a Bold payment link')
+    }
+
+    await this.businessHoursService.assertBusinessOpen()
+
+    const order = await this.orderRepo.findById(orderId)
+    if (!order) {
+      throw new NotFoundError('Order', orderId)
+    }
+
+    if (order.status !== ORDER_STATUS.PENDING_PAYMENT) {
+      throw new ValidationError(`Cannot create payment link for order in ${order.status} status`)
+    }
+
+    const existingPayment = await this.paymentRepo.findByOrderId(order.id)
+    if (
+      existingPayment &&
+      (existingPayment.status === PAYMENT_STATUS.COMPLETED ||
+        (existingPayment.status === PAYMENT_STATUS.PENDING && existingPayment.checkoutUrl))
+    ) {
+      return existingPayment
+    }
+
+    const payment =
+      existingPayment ??
+      new Payment({
+        id: UUID.generate(),
+        createdAt: Date.now(),
+        _type: 'payment',
+        orderId: order.id,
+        provider: 'bold',
+        amount: order.total,
+        currency: 'COP',
+        status: PAYMENT_STATUS.PENDING,
+      })
+
+    if (!existingPayment) {
+      await this.paymentRepo.create(payment)
+    }
+
+    const expirationDate = new Date()
+    expirationDate.setMinutes(expirationDate.getMinutes() + 30)
+
+    const link = await this.boldClient.createPaymentLink({
+      amount_type: BOLD_AMOUNT_TYPE.CLOSE,
+      amount: order.total,
+      subtotal: order.getItemsTotal(),
+      description: `Pedido ${order.id}`,
+      callback_url: options.callbackUrl,
+      payment_methods: options.paymentMethods ?? [BOLD_PAYMENT_METHOD.PAY_BY_LINK],
+      payer_email: options.payerEmail,
+      image_url: options.imageUrl,
+      expiration_date: expirationDate.getTime(),
+    })
+
+    payment.attachCheckoutLink(link.payment_link, link.url, expirationDate)
+    await this.paymentRepo.update(payment)
+
+    if (order.paymentId !== payment.id) {
+      order.attachPayment(payment.id)
+      await this.orderRepo.update(order)
+    }
+
+    await this.notificationService.notifyPaymentLinkSent(order, link.url)
+
+    return payment
+  }
+
+  async processPaymentWebhook(rawBody: string | Buffer, signature: string): Promise<Payment> {
+    if (!this.boldClient.verifyWebhookSignature(rawBody, signature)) {
+      throw new ValidationError('Invalid Bold webhook signature')
+    }
+
+    const body = typeof rawBody === 'string' ? rawBody : rawBody.toString('utf8')
+    let parsed: BoldWebhookPayload
+    try {
+      parsed = JSON.parse(body) as BoldWebhookPayload
+    } catch {
+      throw new ValidationError('Bold webhook payload is not valid JSON')
+    }
+    const event = this.normalizeWebhookPayload(parsed)
+
+    const payment =
+      (event.providerPaymentId
+        ? await this.paymentRepo.findByProviderPaymentId(event.providerPaymentId)
+        : undefined) ?? (event.orderId ? await this.paymentRepo.findByOrderId(event.orderId) : undefined)
+
+    if (!payment) {
+      throw new NotFoundError('Payment', event.providerPaymentId ?? event.orderId ?? 'unknown')
+    }
+
+    payment.syncBoldStatus(event.status, event.providerPaymentId)
+    await this.paymentRepo.update(payment)
+
+    if (payment.status === PAYMENT_STATUS.COMPLETED) {
+      const order = await this.orderRepo.findByPaymentId(payment.id)
+      if (!order) {
+        throw new NotFoundError('Order by payment', payment.id)
+      }
+      if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
+        order.markAsPaid()
+        await this.orderRepo.update(order)
+        await this.notificationService.notifyNewPaidOrder(order)
+      }
+    }
+
+    if (payment.status === PAYMENT_STATUS.EXPIRED) {
+      const order = await this.orderRepo.findByPaymentId(payment.id)
+      if (order && order.status === ORDER_STATUS.PENDING_PAYMENT) {
+        order.markAsExpired()
+        await this.orderRepo.update(order)
+        await this.notificationService.notifyPaymentExpired(order)
+      }
+    }
+
+    return payment
+  }
+
+  async handleExpiredPayments(referenceDate: Date = new Date()): Promise<number> {
+    const expiredPayments = await this.paymentRepo.findPendingBefore(referenceDate)
+
+    for (const payment of expiredPayments) {
+      payment.markAsExpired(referenceDate)
+      await this.paymentRepo.update(payment)
+
+      const order = await this.orderRepo.findByPaymentId(payment.id)
+      if (order && order.status === ORDER_STATUS.PENDING_PAYMENT) {
+        order.markAsExpired()
+        await this.orderRepo.update(order)
+        await this.notificationService.notifyPaymentExpired(order)
+      }
+    }
+
+    return expiredPayments.length
+  }
+
+  private normalizeWebhookPayload(payload: BoldWebhookPayload): {
+    providerPaymentId?: string
+    orderId?: string
+    status: string
+  } {
+    const data = payload.data ?? {}
+    const providerPaymentId = data.payment_id ?? payload.payment_id ?? data.link_id ?? payload.link_id
+    const orderId = data.order_id ?? payload.order_id
+    const status = (data.status ?? payload.status ?? '').trim()
+
+    if (!status) {
+      throw new ValidationError('Bold webhook payload is missing payment status')
+    }
+
+    return {
+      providerPaymentId,
+      orderId,
+      status,
+    }
+  }
+}
