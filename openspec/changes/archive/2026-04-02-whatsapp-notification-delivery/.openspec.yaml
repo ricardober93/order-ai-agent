@@ -1,0 +1,25 @@
+name: whatsapp-notification-delivery
+description: Entrega real de notificaciones por WhatsApp y bootstrap explicito del canal
+author: ricardobermudez
+createdAt: 2026-04-02
+status: proposed
+
+artifacts:
+  proposal:
+    path: proposal.md
+    status: ready
+  design:
+    path: design.md
+    status: blocked
+    dependsOn: [proposal]
+  specs:
+    path: specs/**/*.md
+    status: blocked
+    dependsOn: [proposal]
+  tasks:
+    path: tasks.md
+    status: blocked
+    dependsOn: [design, specs]
+
+apply:
+  requires: [proposal, design, tasks]

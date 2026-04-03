@@ -1,54 +1,68 @@
-// Notification Service - Application Layer
-// Handles notifications to customers and admin
-
 import { singleton } from '@wabot-dev/framework'
 import type { Order } from '../../orders/domain/Order.ts'
 import {
   buildAdminNewOrderMessage,
   buildAdminPaymentReceivedMessage,
-} from '../templates/OrderTemplates.ts'
-import {
   buildCustomerOrderConfirmedMessage,
   buildCustomerPaymentExpiredMessage,
   buildCustomerPaymentLinkMessage,
   buildCustomerStatusUpdateMessage,
-} from '../templates/CustomerTemplates.ts'
-import { WhatsAppNotificationSender } from '../infrastructure/WhatsAppNotificationSender.ts'
+} from '../templates/index.ts'
+import { NotificationTargets } from './NotificationTargets.ts'
+import { NotificationTransport } from './NotificationTransport.ts'
 
 @singleton()
 export class NotificationService {
-  private readonly sender = new WhatsAppNotificationSender()
-  private readonly adminPhone = process.env.ADMIN_PHONE_NUMBER ?? process.env.ADMIN_PHONE ?? 'admin'
-
-  constructor() {}
+  constructor(
+    private transport: NotificationTransport,
+    private targets: NotificationTargets,
+  ) {}
 
   async notifyNewOrder(order: Order): Promise<void> {
-    await this.sender.sendText(this.adminPhone, buildAdminNewOrderMessage(order))
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: this.targets.adminPhoneNumber,
+      text: buildAdminNewOrderMessage(order),
+    })
   }
 
   async notifyNewPaidOrder(order: Order): Promise<void> {
-    await this.sender.sendText(this.adminPhone, buildAdminPaymentReceivedMessage(order))
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: this.targets.adminPhoneNumber,
+      text: buildAdminPaymentReceivedMessage(order),
+    })
   }
 
   async notifyOrderStatusChange(order: Order): Promise<void> {
-    await this.sender.sendText(order.customerPhone, buildCustomerStatusUpdateMessage(order))
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: order.customerPhone,
+      text: buildCustomerStatusUpdateMessage(order),
+    })
   }
 
   async notifyPaymentExpired(order: Order, checkoutUrl?: string): Promise<void> {
-    await this.sender.sendText(
-      order.customerPhone,
-      buildCustomerPaymentExpiredMessage(order, checkoutUrl),
-    )
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: order.customerPhone,
+      text: buildCustomerPaymentExpiredMessage(order, checkoutUrl),
+    })
   }
 
   async notifyPaymentLinkSent(order: Order, checkoutUrl: string): Promise<void> {
-    await this.sender.sendText(
-      order.customerPhone,
-      buildCustomerPaymentLinkMessage(order, checkoutUrl),
-    )
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: order.customerPhone,
+      text: buildCustomerPaymentLinkMessage(order, checkoutUrl),
+    })
   }
 
   async notifyOrderConfirmed(order: Order): Promise<void> {
-    await this.sender.sendText(order.customerPhone, buildCustomerOrderConfirmedMessage(order))
+    await this.transport.sendText({
+      from: this.targets.businessPhoneNumber,
+      to: order.customerPhone,
+      text: buildCustomerOrderConfirmedMessage(order),
+    })
   }
 }

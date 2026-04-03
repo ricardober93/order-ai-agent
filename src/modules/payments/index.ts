@@ -1,6 +1,10 @@
 export {
   BOLD_AMOUNT_TYPE,
   BOLD_PAYMENT_METHOD,
+  BOLD_WEBHOOK_OUTCOME,
+  classifyBoldWebhookStatus,
+  isBoldWebhookPayload,
+  parseBoldWebhookPayload,
 } from './domain/BoldTypes.ts'
 
 export type {
@@ -14,6 +18,8 @@ export type {
   BoldPaymentMethodsPayload,
   BoldPaymentMethodsResponse,
   BoldTax,
+  BoldWebhookOutcome,
+  BoldWebhookPayload,
   BoldWebhookSignatureVerifier,
 } from './domain/BoldTypes.ts'
 
@@ -54,9 +60,27 @@ export type {
   OrderRepositoryPort as PaymentOrderRepositoryPort,
   NotificationServicePort as PaymentNotificationServicePort,
   CreatePaymentLinkOptions,
-  BoldWebhookPayload,
 } from './application/PaymentService.ts'
 
 export {
   BoldWebhookController,
 } from './infrastructure/BoldWebhookController.ts'
+
+export {
+  BoldPaymentLinkService,
+} from './application/BoldPaymentLinkService.ts'
+
+export type {
+  BoldPaymentLinkOrderRepositoryPort,
+  BoldPaymentLinkResult,
+} from './application/BoldPaymentLinkService.ts'
+
+export {
+  BoldWebhookService,
+} from './application/BoldWebhookService.ts'
+
+export type {
+  BoldOrderPaymentServicePort,
+  BoldWebhookRequest,
+  BoldWebhookResult,
+} from './application/BoldWebhookService.ts'
