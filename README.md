@@ -42,6 +42,20 @@ Copy `.env.example` to `.env` and fill in the required values.
 - `BOLD_WEBHOOK_SIGNATURE_HEADER`
 - `BOLD_CALLBACK_URL`
 
+### Media storage
+
+- `MEDIA_STORAGE_PROVIDER=local|supabase`
+- `MEDIA_STORAGE_DIR`
+- `MEDIA_PUBLIC_BASE_URL`
+- `MEDIA_MAX_FILE_SIZE_BYTES`
+- `MEDIA_ALLOWED_MIME_TYPES`
+
+### Supabase media
+
+- `SUPABASE_URL`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_BUCKET_NAME`
+
 ## Run
 
 ```bash
@@ -64,6 +78,17 @@ Use `BOT_CHANNEL=cmd` for the CLI/chat flow and `BOT_CHANNEL=whatsapp` for the W
 - `BOT_CHANNEL=whatsapp` validates `WHATSAPP_BUSINESS_NUMBER` before loading the WhatsApp controller.
 - Notification delivery now uses a transport adapter instead of logging to console.
 - Bold webhook requests are validated with the configured signature header before marking an order as paid.
+- Media storage defaults to local filesystem unless `MEDIA_STORAGE_PROVIDER=supabase`.
+- The Supabase provider uses the configured bucket and expects a public base URL for product images.
+
+## Media setup
+
+- Use local storage for development unless you want to test uploads against Supabase.
+- Set `MEDIA_STORAGE_PROVIDER=supabase` only when `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_BUCKET_NAME` are configured.
+- The MVP example bucket name is `wabot-media-3a3058`.
+- If you use Supabase in production, point `MEDIA_PUBLIC_BASE_URL` at the public object URL for that bucket.
+
+See the verification gate policy and operational readiness notes for the current MVP release criteria.
 
 ## Notes
 

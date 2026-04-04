@@ -15,7 +15,13 @@ import './modules/catalog/index.ts'
 import './modules/customers/index.ts'
 import './modules/notifications/index.ts'
 import './modules/orders/index.ts'
-import { StorageProvider, FileSystemStorageProvider } from './modules/media/index.ts'
+import {
+  FileSystemStorageProvider,
+  MediaConfig,
+  MEDIA_STORAGE_PROVIDER,
+  StorageProvider,
+  SupabaseStorageProvider,
+} from './modules/media/index.ts'
 import './modules/admin/index.ts'
 import './modules/payments/index.ts'
 import { BoldWebhookController } from './modules/payments/infrastructure/BoldWebhookController'
@@ -32,7 +38,12 @@ container.registerInstance(Pool, new Pool({ connectionString: env.requireString(
 
 container.registerType(ChatAdapter, WabotChatAdapter)
 container.registerType(ChatRepository, PgChatRepository)
-container.registerType(StorageProvider, FileSystemStorageProvider)
+const mediaConfig = container.resolve(MediaConfig)
+if (mediaConfig.storageProvider === MEDIA_STORAGE_PROVIDER.SUPABASE) {
+  container.registerType(StorageProvider, SupabaseStorageProvider)
+} else {
+  container.registerType(StorageProvider, FileSystemStorageProvider)
+}
 
 runRestControllers([BoldWebhookController])
 

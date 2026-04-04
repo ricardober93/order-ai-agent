@@ -16,3 +16,9 @@
 - `MEDIA_PUBLIC_BASE_URL`: Public base URL used to generate product image links.
 - `MEDIA_MAX_FILE_SIZE_BYTES`: Maximum allowed upload size for product images.
 - `MEDIA_ALLOWED_MIME_TYPES`: Comma-separated MIME types allowed for product images.
+- `MEDIA_STORAGE_PROVIDER`: `local` or `supabase`.
+- `SUPABASE_URL`: Supabase project URL when `MEDIA_STORAGE_PROVIDER=supabase`.
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service role key used for media writes.
+- `SUPABASE_BUCKET_NAME`: Bucket name for product images, default example `wabot-media-3a3058`.
+
+See also: [Supabase Media Setup](./supabase-media-setup.md)

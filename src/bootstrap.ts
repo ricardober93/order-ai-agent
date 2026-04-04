@@ -20,6 +20,13 @@ import { NotificationTransport } from './modules/notifications/application/Notif
 import { WhatsAppNotificationTransport } from './modules/notifications/infrastructure/WhatsAppNotificationTransport.ts'
 import { OrderRepository } from './modules/orders/infrastructure/OrderRepository.ts'
 import { OrderService } from './modules/orders/application/OrderService.ts'
+import {
+  FileSystemStorageProvider,
+  MediaConfig,
+  MEDIA_STORAGE_PROVIDER,
+  StorageProvider,
+  SupabaseStorageProvider,
+} from './modules/media/index.ts'
 
 export type BotChannel = 'cmd' | 'whatsapp'
 
@@ -58,6 +65,12 @@ export async function bootstrapApp(env: Record<string, string | undefined> = pro
   container.registerType(ChatAdapter, WabotChatAdapter)
   container.registerType(ChatRepository, PgChatRepository)
   container.registerType(WhatsAppRepository, EnvWhatsAppRepository)
+  const mediaConfig = container.resolve(MediaConfig)
+  if (mediaConfig.storageProvider === MEDIA_STORAGE_PROVIDER.SUPABASE) {
+    container.registerType(StorageProvider, SupabaseStorageProvider)
+  } else {
+    container.registerType(StorageProvider, FileSystemStorageProvider)
+  }
 
   const channel = resolveBotChannel(env)
   const controllers = await resolveControllers(channel, env)

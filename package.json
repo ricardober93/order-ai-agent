@@ -18,6 +18,8 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@supabase/phoenix": "^0.4.0",
+    "@supabase/supabase-js": "^2.57.0",
     "@wabot-dev/framework": "0.5.12"
   },
   "devDependencies": {
