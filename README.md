@@ -72,6 +72,14 @@ Use `BOT_CHANNEL=cmd` for the CLI/chat flow and `BOT_CHANNEL=whatsapp` for the W
 - `npm run test:integration:neon`
 - `npm run test:ci`
 
+## TDD Policy
+
+- Follow the strict policy in [docs/tdd-policy.md](/Users/ricardobermudez/dev/wabot/order-ai-agent/docs/tdd-policy.md).
+- Every functional PR should include a failing test first, the minimal implementation, and the evidence used to verify the change.
+- The CI workflow always runs `Unit Tests`, and the `Integration Tests (Neon)` job becomes mandatory for sensitive changes that touch payments, webhooks, persistence, bootstrapping, or infrastructure.
+- If `NEON_TEST_DATABASE_URL` is missing for a sensitive change, the change is not considered fully validated.
+- The Neon integration suite is serialized with `--test-concurrency=1` to avoid DDL contention.
+
 ## Bootstrap behavior
 
 - `BOT_CHANNEL=cmd` keeps the current command/chat flow.
@@ -89,6 +97,24 @@ Use `BOT_CHANNEL=cmd` for the CLI/chat flow and `BOT_CHANNEL=whatsapp` for the W
 - If you use Supabase in production, point `MEDIA_PUBLIC_BASE_URL` at the public object URL for that bucket.
 
 See the verification gate policy and operational readiness notes for the current MVP release criteria.
+
+## PR Checklist
+
+Use the checklist in [docs/tdd-policy.md](/Users/ricardobermudez/dev/wabot/order-ai-agent/docs/tdd-policy.md) or the GitHub PR template in [.github/pull_request_template.md](/Users/ricardobermudez/dev/wabot/order-ai-agent/.github/pull_request_template.md).
+
+## Branch Protection Checklist
+
+Use this when reviewing or updating `main` protection in GitHub:
+
+- [ ] Require a pull request before merging
+- [ ] Require status checks to pass before merging
+- [ ] Required checks:
+  - [ ] `Unit Tests`
+  - [ ] `Integration Tests (Neon)`
+- [ ] Require conversation resolution before merging
+- [ ] Dismiss stale pull request approvals when new commits are pushed
+- [ ] Restrict who can push to matching branches
+- [ ] Do not allow bypassing the above settings
 
 ## Notes
 

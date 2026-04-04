@@ -69,9 +69,12 @@ function buildRunId(): string {
 
 function rewriteMigration(sql: string, schemas: NeonTestContext['schemas']): string {
   return sql
-    .replace(/CREATE EXTENSION IF NOT EXISTS "uuid-ossp";/g, '')
+    .replace(/CREATE EXTENSION IF NOT EXISTS "uuid-ossp";/g, 'CREATE EXTENSION IF NOT EXISTS pgcrypto;')
     .replace(/CREATE EXTENSION IF NOT EXISTS pg_trgm;/g, '')
     .replace(/CREATE INDEX idx_catalog_product_name[\s\S]*?gin_trgm_ops\);/g, '')
+    .replace(/id UUID PRIMARY KEY DEFAULT uuid_generate_v4\(\),/g, 'id TEXT PRIMARY KEY,')
+    .replace(/id UUID PRIMARY KEY DEFAULT gen_random_uuid\(\),/g, 'id TEXT PRIMARY KEY,')
+    .replace(/uuid_generate_v4\(\)/g, 'gen_random_uuid()')
     .replace(/order_bot_catalog/g, schemas.catalog)
     .replace(/order_bot_orders/g, schemas.orders)
     .replace(/order_bot_customers/g, schemas.customers)

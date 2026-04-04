@@ -45,6 +45,7 @@ export class ScheduleRepository
       const updated = new Schedule({
         ...payload,
         id: current.id,
+        createdAt: current.createdAt.getTime(),
       })
       await this.update(updated)
       return

@@ -11,7 +11,7 @@
     "fmt:check": "prettier --check .",
     "tsc": "tsc --noEmit",
     "test:unit": "node --import=@yucacodes/ts --test './src/**/*.unit.test.ts'",
-    "test:integration:neon": "node --import=@yucacodes/ts --test './tests/integration/**/*.int.test.ts'",
+    "test:integration:neon": "node --import=@yucacodes/ts --test --test-concurrency=1 './tests/integration/**/*.int.test.ts'",
     "test:ci": "npm run -s test:unit && npm run -s test:integration:neon"
   },
   "author": "",
