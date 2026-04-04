@@ -26,6 +26,18 @@ The system MUST document the environment variables required to boot the runtime 
 - **WHEN** a runtime variable has a default value or is only needed in a specific mode
 - **THEN** the documentation MUST say so explicitly
 
+#### Scenario: A developer needs the Bold payment configuration
+- **WHEN** the developer prepares the Bold integration
+- **THEN** the documentation MUST explain which variables come from Bold, which are set by the deployment, and which are only optional overrides
+
+#### Scenario: A developer obtains Bold credentials
+- **WHEN** the developer follows the setup guide for Bold
+- **THEN** the documentation MUST point to the Bold dashboard or activation flow as the source of `BOLD_API_KEY` and `BOLD_SECRET_KEY`
+
+#### Scenario: A developer configures the Bold webhook
+- **WHEN** the developer enables Bold webhooks
+- **THEN** the documentation MUST explain the default signature header, the optional override header variable, and how the callback URL is chosen
+
 #### Scenario: Integration tests are being prepared
 - **WHEN** the developer wants to run Neon-backed integration tests
 - **THEN** the documentation MUST state that `NEON_TEST_DATABASE_URL` is required
@@ -41,3 +53,17 @@ The system MUST document the minimum verification sequence used to decide whethe
 - **WHEN** the developer wants to validate the end-to-end sales flow
 - **THEN** the documentation MUST describe the path from catalog to cart, order, Bold payment link, webhook confirmation, and paid order
 
+### Requirement: The repository explains how to obtain Bold integration variables
+The system MUST provide a short guide that tells the operator where to obtain each Bold-related variable and which ones are controlled internally.
+
+#### Scenario: A new operator sets up Bold for the first time
+- **WHEN** the operator needs to configure Bold payments
+- **THEN** the guide MUST distinguish provider credentials, webhook verification settings, and application-owned callback URLs
+
+#### Scenario: The operator does not have a callback URL yet
+- **WHEN** the operator has not set `BOLD_CALLBACK_URL`
+- **THEN** the guide MUST explain that `PUBLIC_BASE_URL` can serve as the fallback source for the callback URL
+
+#### Scenario: The operator needs the webhook signature header name
+- **WHEN** the operator configures the Bold webhook receiver
+- **THEN** the guide MUST state the default signature header and how `BOLD_WEBHOOK_SIGNATURE_HEADER` changes it

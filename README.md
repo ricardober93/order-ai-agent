@@ -13,6 +13,8 @@ WhatsApp order bot built on `@wabot-dev/framework`.
 
 Copy `.env.example` to `.env` and fill in the required values.
 
+For Bold-specific setup, use [docs/bold-env-setup.md](/Users/ricardobermudez/dev/wabot/order-ai-agent/docs/bold-env-setup.md).
+
 ### Required for all runs
 
 - `DATABASE_URL`
@@ -41,6 +43,7 @@ Copy `.env.example` to `.env` and fill in the required values.
 - `BOLD_BASE_URL`
 - `BOLD_WEBHOOK_SIGNATURE_HEADER`
 - `BOLD_CALLBACK_URL`
+- `PUBLIC_BASE_URL` fallback for the callback when `BOLD_CALLBACK_URL` is empty
 
 ### Media storage
 
