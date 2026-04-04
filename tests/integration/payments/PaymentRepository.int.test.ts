@@ -37,9 +37,15 @@ test(
         paidAt: new Date().toISOString(),
         expiresAt: undefined,
       })
+      const stalePending = buildPayment({
+        orderId: 'order-int-3',
+        providerPaymentId: 'PENDING_INT_3',
+        expiresAt: new Date(Date.now() - 60_000).toISOString(),
+      })
 
       await repo.create(first)
       await repo.create(second)
+      await repo.create(stalePending)
 
       const found = await repo.find(first.id)
       assert.ok(found)
@@ -64,7 +70,7 @@ test(
 
       const pendingBefore = await repo.findPendingBefore(new Date())
       assert.equal(pendingBefore.length, 1)
-      assert.equal(pendingBefore[0].id, first.id)
+      assert.equal(pendingBefore[0].id, stalePending.id)
 
       await repo.delete(first)
       const afterDelete = await repo.find(first.id)

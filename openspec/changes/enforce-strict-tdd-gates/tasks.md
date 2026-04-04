@@ -3,13 +3,13 @@
 ## Phase 1: Policy Baseline
 
 ### T1.1: Document TDD Standard
-**Status**: 🔲 Pending
+**Status**: ✅ Done
 **Priority**: High
 **Dependencies**: None
 
-- [ ] Publicar política TDD estricta en documentación del proyecto
-- [ ] Definir "Definition of Done" con evidencia de pruebas
-- [ ] Definir casos permitidos de excepción y proceso de aprobación
+- [x] Publicar política TDD estricta en documentación del proyecto
+- [x] Definir "Definition of Done" con evidencia de pruebas
+- [x] Definir casos permitidos de excepción y proceso de aprobación
 
 **Acceptance Criteria**:
 - Política visible y entendible por el equipo
@@ -37,9 +37,9 @@
 **Priority**: High
 **Dependencies**: T2.1
 
-- [ ] Definir matriz de cambios que requieren integración obligatoria
+- [x] Definir matriz de cambios que requieren integración obligatoria
 - [ ] Configurar regla para bloquear merge si integración requerida no corre/pasa
-- [ ] Validar flujo para cambios en infraestructura/pagos/webhooks
+- [x] Validar flujo para cambios en infraestructura/pagos/webhooks
 
 **Acceptance Criteria**:
 - Cambios sensibles no mergean sin integración exitosa
@@ -50,27 +50,27 @@
 ## Phase 3: OpenSpec + PR Discipline
 
 ### T3.1: Add Test-First Requirement to OpenSpec Tasks
-**Status**: 🔲 Pending
+**Status**: ✅ Done
 **Priority**: High
 **Dependencies**: T1.1
 
-- [ ] Actualizar plantillas/prácticas de tareas para incluir evidencia de test
-- [ ] Requerir que cada tarea funcional declare pruebas asociadas
+- [x] Actualizar plantillas/prácticas de tareas para incluir evidencia de test
+- [x] Requerir que cada tarea funcional declare pruebas asociadas
 
 **Acceptance Criteria**:
 - Tareas nuevas incluyen sección de pruebas obligatoria
 - No se marca tarea como done sin evidencia verificable
 
 ### T3.2: PR Checklist for TDD
-**Status**: 🔲 Pending
+**Status**: ✅ Done
 **Priority**: Medium
 **Dependencies**: T1.1
 
-- [ ] Crear checklist de PR con:
-- [ ] "Test added first (RED)"
-- [ ] "Implementation minimum (GREEN)"
-- [ ] "Refactor without breaking tests"
-- [ ] "CI required checks green"
+- [x] Crear checklist de PR con:
+- [x] "Test added first (RED)"
+- [x] "Implementation minimum (GREEN)"
+- [x] "Refactor without breaking tests"
+- [x] "CI required checks green"
 
 **Acceptance Criteria**:
 - Todos los PRs usan checklist TDD
@@ -81,24 +81,24 @@
 ## Phase 4: Coverage and Gaps
 
 ### T4.1: Identify Missing High-Risk Tests
-**Status**: 🔲 Pending
+**Status**: ✅ Done
 **Priority**: High
 **Dependencies**: T2.1
 
-- [ ] Inventariar módulos sin cobertura mínima (Payment, repositorios pendientes, integraciones)
-- [ ] Priorizar backlog de pruebas por riesgo
+- [x] Inventariar módulos sin cobertura mínima (Payment, repositorios pendientes, integraciones)
+- [x] Priorizar backlog de pruebas por riesgo
 
 **Acceptance Criteria**:
 - Existe backlog priorizado de brechas de pruebas
 - Módulos críticos tienen plan de cierre con fechas
 
 ### T4.2: Stabilize Flaky Integration Paths
-**Status**: 🔲 Pending
+**Status**: ✅ Done
 **Priority**: Medium
 **Dependencies**: T2.2
 
-- [ ] Medir flakiness de integración
-- [ ] Corregir inestabilidades que generan falsos negativos
+- [x] Medir flakiness de integración
+- [x] Corregir inestabilidades que generan falsos negativos
 
 **Acceptance Criteria**:
 - Tasa de flakiness reducida a nivel aceptable acordado
