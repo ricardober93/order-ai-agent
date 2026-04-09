@@ -2,8 +2,11 @@ import { singleton } from '@wabot-dev/framework'
 import { Money } from '../../shared/types.ts'
 import { isDomainError, NotFoundError, ValidationError } from '../../shared/errors.ts'
 import { ORDER_STATUS } from '../../orders/domain/OrderTypes.ts'
+import type { Order } from '../../orders/domain/Order.ts'
 import type { ProductService } from '../../catalog/application/ProductService.ts'
 import type { OrderService } from '../../orders/application/OrderService.ts'
+import type { PaymentService } from '../../payments/application/PaymentService.ts'
+import { isManualPaymentEnabled } from '../../payments/application/PaymentService.ts'
 import { AdminAuthorization } from './AdminAuthorization.ts'
 import { AdminConfig } from './AdminConfig.ts'
 import { parseAdminCommand } from './AdminCommandParser.ts'
@@ -19,6 +22,7 @@ import {
   buildUnauthorizedMessage,
   buildUnknownCommandMessage,
 } from './AdminMessageFormatter.ts'
+import { NotificationService } from '../../notifications/application/NotificationService.ts'
 
 type AdminOrderStatus =
   | typeof ORDER_STATUS.PREPARING
@@ -34,6 +38,8 @@ export class AdminCommandService {
     private readonly config: AdminConfig,
     private readonly productService: ProductService,
     private readonly orderService: OrderService,
+    private readonly paymentService: PaymentService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   canHandle(text?: string): boolean {
@@ -61,7 +67,9 @@ export class AdminCommandService {
           return buildAdminHelpMessage()
         case 'products':
         case 'list-products':
-          return buildProductsMessage(await this.productService.listProducts({ availableOnly: false }))
+          return buildProductsMessage(
+            await this.productService.listProducts({ availableOnly: false }),
+          )
         case 'update-price':
           return await this.updatePrice(command.args)
         case 'disable-product':
@@ -71,12 +79,20 @@ export class AdminCommandService {
         case 'orders':
           return await this.listOrders(command.args)
         case 'order':
-          return await this.orderCommand(command.args)
+          return await this.orderCommand(command.args, senderId)
+        case 'pending-payments':
+          return await this.listPendingPayments()
+        case 'payment':
+          return await this.paymentDetailsCommand(command.args)
         default:
           return buildUnknownCommandMessage()
       }
     } catch (error) {
-      if (isDomainError(error) || error instanceof ValidationError || error instanceof NotFoundError) {
+      if (
+        isDomainError(error) ||
+        error instanceof ValidationError ||
+        error instanceof NotFoundError
+      ) {
         return error.message
       }
       throw error
@@ -107,7 +123,9 @@ export class AdminCommandService {
   private async toggleProduct(args: string[], enabled: boolean): Promise<string> {
     const productId = args[0]
     if (!productId) {
-      throw new ValidationError(`Usage: @admin ${enabled ? 'enable' : 'disable'}-product <productId>`)
+      throw new ValidationError(
+        `Usage: @admin ${enabled ? 'enable' : 'disable'}-product <productId>`,
+      )
     }
 
     const product = enabled
@@ -123,7 +141,7 @@ export class AdminCommandService {
     return buildOrdersMessage(orders)
   }
 
-  private async orderCommand(args: string[]): Promise<string> {
+  private async orderCommand(args: string[], senderId?: string): Promise<string> {
     const orderId = args[0]
     if (!orderId) {
       throw new ValidationError('Usage: @admin order <orderId> [status [<new-status>]]')
@@ -155,8 +173,126 @@ export class AdminCommandService {
       return buildOrderStatusUpdatedMessage(order)
     }
 
+    if (!isManualPaymentEnabled()) {
+      const order = await this.orderService.getOrder(orderId)
+      return buildOrderDetailMessage(order)
+    }
+
+    if (action === 'view-screenshot') {
+      return await this.viewPaymentScreenshot(orderId)
+    }
+
+    if (action === 'validate-payment') {
+      if (!senderId) {
+        throw new ValidationError('No se pudo identificar al administrador')
+      }
+      return await this.validatePayment(orderId, senderId)
+    }
+
+    if (action === 'reject-payment') {
+      const reason = args.slice(2).join(' ') || 'Screenshot no válido'
+      if (!senderId) {
+        throw new ValidationError('No se pudo identificar al administrador')
+      }
+      return await this.rejectPayment(orderId, senderId, reason)
+    }
+
     const order = await this.orderService.getOrder(orderId)
     return buildOrderDetailMessage(order)
+  }
+
+  private async viewPaymentScreenshot(orderId: string): Promise<string> {
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Pagos manuales deshabilitados. Usa PAYMENT_PROVIDER=manual')
+    }
+
+    const payment = await this.paymentService.getPaymentByOrderId(orderId)
+    if (!payment) {
+      throw new NotFoundError('Payment', orderId)
+    }
+
+    if (!payment.screenshotUrl) {
+      throw new ValidationError('No hay screenshot asociado a este pago')
+    }
+
+    await this.notificationService.notifyPaymentScreenshotReceived(
+      {} as Order,
+      payment.screenshotUrl,
+      { amount: payment.amount, customerPhone: '' },
+    )
+
+    return `Screenshot del pago: ${payment.screenshotUrl}`
+  }
+
+  private async validatePayment(orderId: string, adminId: string): Promise<string> {
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Pagos manuales deshabilitados. Usa PAYMENT_PROVIDER=manual')
+    }
+
+    const payment = await this.paymentService.getPaymentByOrderId(orderId)
+    if (!payment) {
+      throw new NotFoundError('Payment', orderId)
+    }
+
+    await this.paymentService.validateManualPayment(payment.id, adminId)
+    return 'Pago validado correctamente ✓'
+  }
+
+  private async rejectPayment(orderId: string, adminId: string, reason: string): Promise<string> {
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Pagos manuales deshabilitados. Usa PAYMENT_PROVIDER=manual')
+    }
+
+    const payment = await this.paymentService.getPaymentByOrderId(orderId)
+    if (!payment) {
+      throw new NotFoundError('Payment', orderId)
+    }
+
+    await this.paymentService.rejectManualPayment(payment.id, adminId, reason)
+    return `Pago rechazado. El cliente será notificado.`
+  }
+
+  private async listPendingPayments(): Promise<string> {
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Pagos manuales deshabilitados. Usa PAYMENT_PROVIDER=manual')
+    }
+
+    const payments = await this.paymentService.getPendingValidations()
+    const paymentsWithPhone = await Promise.all(
+      payments.map(async (p) => {
+        const order = await this.paymentService['orderRepo'].findByPaymentId(p.id)
+        return {
+          id: p.id,
+          amount: p.amount,
+          customerPhone: order?.customerPhone || 'N/A',
+        }
+      }),
+    )
+
+    return buildPendingPaymentsList(paymentsWithPhone)
+  }
+
+  private async paymentDetailsCommand(args: string[]): Promise<string> {
+    const paymentId = args[0]
+    if (!paymentId) {
+      throw new ValidationError('Usage: @admin payment <paymentId> details')
+    }
+
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Pagos manuales deshabilitados. Usa PAYMENT_PROVIDER=manual')
+    }
+
+    const payment = await this.paymentService.getPaymentById(paymentId)
+    if (!payment) {
+      throw new NotFoundError('Payment', paymentId)
+    }
+
+    const order = await this.paymentService['orderRepo'].findByPaymentId(paymentId)
+    if (!order) {
+      throw new NotFoundError('Order by payment', paymentId)
+    }
+
+    return buildPaymentDetails(payment, order)
   }
 }
 
@@ -168,4 +304,59 @@ function isAllowedOrderStatus(status: string): status is AdminOrderStatus {
     ORDER_STATUS.DELIVERED,
     ORDER_STATUS.CANCELLED,
   ].includes(status as AdminOrderStatus)
+}
+
+function buildPaymentValidationCommandsHelp(): string {
+  return `Comandos de pagos (solo cuando PAYMENT_PROVIDER=manual):
+  @admin order <id> view-screenshot   - Ver imagen del pago
+  @admin order <id> validate-payment - Aprobar pago manual
+  @admin order <id> reject-payment <razón> - Rechazar pago
+  @admin pending-payments             - Ver pagos pendientes
+  @admin payment <id> details         - Ver detalles del pago`
+}
+
+function buildPendingPaymentsList(
+  payments: { id: string; amount: Money; customerPhone: string }[],
+): string {
+  if (payments.length === 0) {
+    return 'No hay pagos pendientes de validación.'
+  }
+
+  const list = payments
+    .map((p) => {
+      return `- Pedido #${p.id}: ${Money.format(p.amount)} (Cliente: ${p.customerPhone})`
+    })
+    .join('\n')
+
+  return `Pagos esperando validación:\n${list}`
+}
+
+function buildPaymentDetails(payment: any, order: any): string {
+  const history = payment.validationHistory || []
+  const historyText =
+    history.length > 0
+      ? '\nHistorial:\n' +
+        history
+          .map(
+            (h: any) =>
+              `- ${h.action}: ${h.performedAt}${h.performedBy ? ` (${h.performedBy})` : ''}${h.reason ? ` - ${h.reason}` : ''}`,
+          )
+          .join('\n')
+      : ''
+
+  return [
+    `Pago #${payment.id}`,
+    `Pedido: ${order.id}`,
+    `Monto: ${Money.format(payment.amount)}`,
+    `Estado: ${payment.status}`,
+    `Proveedor: ${payment.provider}`,
+    payment.screenshotUrl ? `Screenshot: ${payment.screenshotUrl}` : '',
+    payment.validatedBy ? `Validado por: ${payment.validatedBy}` : '',
+    payment.validatedAt ? `Fecha validación: ${payment.validatedAt}` : '',
+    payment.rejectionReason ? `Razón rechazo: ${payment.rejectionReason}` : '',
+    `Recordatorios: ${payment.reminderCount || 0}`,
+    historyText,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }

@@ -2,9 +2,10 @@ import { Money, Timestamp } from '../../shared/types.ts'
 import { ORDER_STATUS } from '../../orders/domain/OrderTypes.ts'
 import type { Order } from '../../orders/domain/Order.ts'
 import type { Product } from '../../catalog/domain/Product.ts'
+import { isManualPaymentEnabled } from '../../payments/application/PaymentService.ts'
 
 export function buildAdminHelpMessage(): string {
-  return [
+  const commands = [
     'Comandos disponibles:',
     '@admin help',
     '@admin products',
@@ -16,7 +17,21 @@ export function buildAdminHelpMessage(): string {
     '@admin order <orderId> detail',
     '@admin order <orderId> status',
     '@admin order <orderId> status <preparing|ready|in_transit|delivered|cancelled>',
-  ].join('\n')
+  ]
+
+  if (isManualPaymentEnabled()) {
+    commands.push(
+      '',
+      'Comandos de pago (PAYMENT_PROVIDER=manual):',
+      '@admin order <orderId> view-screenshot',
+      '@admin order <orderId> validate-payment',
+      '@admin order <orderId> reject-payment <razón>',
+      '@admin pending-payments',
+      '@admin payment <paymentId> details',
+    )
+  }
+
+  return commands.join('\n')
 }
 
 export function buildUnauthorizedMessage(): string {
@@ -28,10 +43,9 @@ export function buildMissingAdminsMessage(): string {
 }
 
 export function buildUnknownCommandMessage(): string {
-  return [
-    'Comando no reconocido.',
-    'Escribe `@admin help` para ver los comandos soportados.',
-  ].join(' ')
+  return ['Comando no reconocido.', 'Escribe `@admin help` para ver los comandos soportados.'].join(
+    ' ',
+  )
 }
 
 export function buildProductsMessage(products: Product[]): string {
@@ -72,7 +86,9 @@ export function buildOrdersMessage(orders: Order[]): string {
 
 export function buildOrderDetailMessage(order: Order): string {
   const items = order.items
-    .map((item) => `- ${item.quantity}x ${item.productSnapshot.name} (${Money.format(item.subtotal)})`)
+    .map(
+      (item) => `- ${item.quantity}x ${item.productSnapshot.name} (${Money.format(item.subtotal)})`,
+    )
     .join('\n')
 
   return [

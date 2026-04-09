@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PaymentService, type OrderRepositoryPort, type NotificationServicePort } from './PaymentService.ts'
+import {
+  PaymentService,
+  type OrderRepositoryPort,
+  type NotificationServicePort,
+} from './PaymentService.ts'
 import { Payment, PAYMENT_STATUS } from '../domain/Payment.ts'
 import { BoldClient } from '../infrastructure/BoldClient.ts'
 import { Order } from '../../orders/domain/Order.ts'
@@ -42,11 +46,18 @@ function buildRepos(order: Order) {
   const payments: Payment[] = []
   const paymentRepo = {
     findById: async () => undefined,
-    findByOrderId: async (orderId: string) => payments.find((payment) => payment.orderId === orderId),
+    findByOrderId: async (orderId: string) =>
+      payments.find((payment) => payment.orderId === orderId),
     findByProviderPaymentId: async (providerPaymentId: string) =>
       payments.find((payment) => payment.providerPaymentId === providerPaymentId),
-    findByStatus: async () => payments.filter((payment) => payment.status === PAYMENT_STATUS.PENDING),
-    findPendingBefore: async () => payments.filter((payment) => payment.status === PAYMENT_STATUS.PENDING),
+    findByStatus: async () =>
+      payments.filter((payment) => payment.status === PAYMENT_STATUS.PENDING),
+    findPendingBefore: async () =>
+      payments.filter((payment) => payment.status === PAYMENT_STATUS.PENDING),
+    findAwaitingValidation: async () =>
+      payments.filter((payment) => payment.status === PAYMENT_STATUS.AWAITING_VALIDATION),
+    findAwaitingValidationOlderThan: async (minutes: number) =>
+      payments.filter((payment) => payment.status === PAYMENT_STATUS.AWAITING_VALIDATION),
     create: async (payment: Payment) => {
       payments.push(payment)
     },
@@ -62,18 +73,26 @@ function buildRepos(order: Order) {
 
   const orderRepo: OrderRepositoryPort = {
     findById: async (orderId: string) => (order.id === orderId ? order : undefined),
-    findByPaymentId: async (paymentId: string) => (order.paymentId === paymentId ? order : undefined),
+    findByPaymentId: async (paymentId: string) =>
+      order.paymentId === paymentId ? order : undefined,
     update: async () => {},
   }
 
   return { paymentRepo, orderRepo, payments }
 }
 
-function buildNotifications(overrides: Partial<NotificationServicePort> = {}): NotificationServicePort {
+function buildNotifications(
+  overrides: Partial<NotificationServicePort> = {},
+): NotificationServicePort {
   return {
     notifyPaymentLinkSent: async () => {},
     notifyNewPaidOrder: async () => {},
     notifyPaymentExpired: async () => {},
+    notifyPaymentScreenshotReceived: async () => {},
+    notifyPaymentValidated: async () => {},
+    notifyPaymentRejected: async () => {},
+    notifyAdminPaymentReminder: async () => {},
+    notifyAdminPaymentApproved: async () => {},
     ...overrides,
   }
 }
@@ -153,7 +172,10 @@ test('PaymentService: processPaymentWebhook marks payment and order as completed
     paymentRepo,
     orderRepo,
     {
-      createPaymentLink: async () => ({ payment_link: 'LNK_123', url: 'https://checkout.bold.co/LNK_123' }),
+      createPaymentLink: async () => ({
+        payment_link: 'LNK_123',
+        url: 'https://checkout.bold.co/LNK_123',
+      }),
       verifyWebhookSignature: () => true,
     },
     buildNotifications(),
@@ -182,7 +204,10 @@ test('PaymentService: invalid webhook signature is rejected', async () => {
     paymentRepo,
     orderRepo,
     {
-      createPaymentLink: async () => ({ payment_link: 'LNK_123', url: 'https://checkout.bold.co/LNK_123' }),
+      createPaymentLink: async () => ({
+        payment_link: 'LNK_123',
+        url: 'https://checkout.bold.co/LNK_123',
+      }),
       verifyWebhookSignature: () => false,
     },
     buildNotifications(),
@@ -197,7 +222,7 @@ test('PaymentService: invalid webhook signature is rejected', async () => {
           status: 'SALE_APPROVED',
         }),
         'invalid',
-    ),
+      ),
     ValidationError,
   )
 })
@@ -210,13 +235,19 @@ test('PaymentService: createPaymentLink is blocked when business is closed', asy
     paymentRepo,
     orderRepo,
     {
-      createPaymentLink: async () => ({ payment_link: 'LNK_123', url: 'https://checkout.bold.co/LNK_123' }),
+      createPaymentLink: async () => ({
+        payment_link: 'LNK_123',
+        url: 'https://checkout.bold.co/LNK_123',
+      }),
       verifyWebhookSignature: () => true,
     },
     buildNotifications(),
     buildBusinessHoursService({
       assertBusinessOpen: async () => {
-        throw new BusinessHoursError('Business is currently closed', new Date('2026-04-07T13:00:00.000Z'))
+        throw new BusinessHoursError(
+          'Business is currently closed',
+          new Date('2026-04-07T13:00:00.000Z'),
+        )
       },
     }),
   )

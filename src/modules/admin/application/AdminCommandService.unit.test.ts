@@ -11,7 +11,8 @@ import { OrderStateError } from '../../shared/errors.ts'
 
 function buildConfig(rawPhones: string) {
   return new AdminConfig({
-    requireString: (_name: string, options?: { default?: string }) => rawPhones || options?.default || '',
+    requireString: (_name: string, options?: { default?: string }) =>
+      rawPhones || options?.default || '',
   } as never)
 }
 
@@ -119,11 +120,29 @@ function buildService(rawPhones: string) {
     },
   }
 
+  const paymentService = {
+    getPaymentByOrderId: async () => undefined,
+    getPaymentById: async () => undefined,
+    getPendingValidations: async () => [],
+    validateManualPayment: async () => {
+      throw new Error('not implemented')
+    },
+    rejectManualPayment: async () => {
+      throw new Error('not implemented')
+    },
+  }
+
+  const notificationService = {
+    notifyPaymentScreenshotReceived: async () => {},
+  }
+
   const service = new AdminCommandService(
     new AdminAuthorization(config),
     config,
     productService as never,
     orderService as never,
+    paymentService as never,
+    notificationService as never,
   )
 
   return { service, calls, product, order }
@@ -219,6 +238,14 @@ test('AdminCommandService: returns domain errors instead of throwing them', asyn
       updateOrderStatus: async () => {
         throw new OrderStateError(ORDER_STATUS.PAID, ORDER_STATUS.PREPARING)
       },
+    } as never,
+    {
+      getPaymentByOrderId: async () => undefined,
+      getPaymentById: async () => undefined,
+      getPendingValidations: async () => [],
+    } as never,
+    {
+      notifyPaymentScreenshotReceived: async () => {},
     } as never,
   )
 

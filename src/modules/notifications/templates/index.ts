@@ -1,6 +1,9 @@
 export {
   buildAdminNewOrderMessage,
   buildAdminPaymentReceivedMessage,
+  buildAdminScreenshotReceivedMessage,
+  buildAdminPaymentReminderMessage,
+  buildAdminPaymentApprovedMessage,
   formatOrderSummary,
 } from './OrderTemplates.ts'
 
@@ -9,4 +12,8 @@ export {
   buildCustomerPaymentExpiredMessage,
   buildCustomerPaymentLinkMessage,
   buildCustomerStatusUpdateMessage,
+  buildCustomerManualPaymentRequestMessage,
+  buildCustomerPaymentValidatedMessage,
+  buildCustomerPaymentRejectedMessage,
+  buildCustomerPaymentExpiredManualMessage,
 } from './CustomerTemplates.ts'

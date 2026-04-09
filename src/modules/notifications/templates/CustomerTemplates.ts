@@ -78,3 +78,47 @@ export function buildCustomerPaymentExpiredMessage(order: Order, checkoutUrl?: s
     checkoutUrl ? `Nuevo link: ${checkoutUrl}` : 'Escríbenos para generar un nuevo link de pago.',
   ].join('\n\n')
 }
+
+export function buildCustomerManualPaymentRequestMessage(order: Order): string {
+  return [
+    'Tu pedido está listo',
+    `Pedido #${order.id}`,
+    `Total: ${formatMoney(order.total)}`,
+    '',
+    'Por favor envía una captura de pantalla de tu comprobante de pago.',
+    'Nuestro equipo lo revisará y te confirmará una vez validado.',
+  ].join('\n\n')
+}
+
+export function buildCustomerPaymentValidatedMessage(order: Order): string {
+  return [
+    '✅ Tu pago ha sido confirmado',
+    `Pedido #${order.id}`,
+    `Total: ${formatMoney(order.total)}`,
+    '',
+    'Gracias por tu compra. Tu pedido está siendo preparado.',
+  ].join('\n\n')
+}
+
+export function buildCustomerPaymentRejectedMessage(order: Order, reason: string): string {
+  return [
+    '❌ No pudimos validar tu pago',
+    `Pedido #${order.id}`,
+    `Total: ${formatMoney(order.total)}`,
+    '',
+    `Razón: ${reason}`,
+    '',
+    'Por favor envía una nueva imagen más clara de tu comprobante de pago.',
+  ].join('\n\n')
+}
+
+export function buildCustomerPaymentExpiredManualMessage(order: Order): string {
+  return [
+    '⏰ Tu pago no fue validado a tiempo',
+    `Pedido #${order.id}`,
+    `Total: ${formatMoney(order.total)}`,
+    '',
+    'El tiempo para validar tu pago expiró (24 horas).',
+    'Si deseas continuar con tu pedido, por favor escríbenos para iniciar un nuevo proceso de pago.',
+  ].join('\n\n')
+}

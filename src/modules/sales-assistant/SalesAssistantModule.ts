@@ -11,7 +11,7 @@ import { ProductService } from '../catalog/application/ProductService.ts'
 import { CartService } from '../orders/application/CartService.ts'
 import { OrderService } from '../orders/application/OrderService.ts'
 import { NotificationService } from '../notifications/application/NotificationService.ts'
-import { PaymentService } from '../payments/application/PaymentService.ts'
+import { PaymentService, isManualPaymentEnabled } from '../payments/application/PaymentService.ts'
 import { Money } from '../shared/types.ts'
 import { ValidationError } from '../shared/errors.ts'
 import { ORDER_STATUS, SERVICE_MODE, type ServiceMode } from '../orders/domain/OrderTypes.ts'
@@ -106,6 +106,18 @@ export class CustomerAddressRequest {
   @isString()
   @description('Nueva dirección por defecto del cliente')
   address: string = ''
+}
+
+export class PaymentScreenshotRequest {
+  @isString()
+  @description('URL de la imagen del comprobante de pago (screenshot)')
+  imageUrl: string = ''
+
+  @isString()
+  @description(
+    'Descripción del cliente sobre el pago: monto transferencia, fecha, referencia, número de transacción, etc.',
+  )
+  paymentDescription: string = ''
 }
 
 @mindsetModule({ language: 'spanish' })
@@ -295,6 +307,63 @@ export class SalesAssistantModule {
     }
   }
 
+  @description(
+    'Procesa el screenshot del pago enviado por el cliente cuando indica que es el comprobante de transferencia. ' +
+      'Solo funciona cuando PAYMENT_PROVIDER=manual. Notifica al administrador para validación.',
+  )
+  async processPaymentScreenshot(request: PaymentScreenshotRequest) {
+    if (!isManualPaymentEnabled()) {
+      return {
+        success: false,
+        message:
+          'El sistema de pagos está configurado para usar enlaces automáticos. Por favor usa el link de pago enviado.',
+      }
+    }
+
+    const imageUrl = request.imageUrl?.trim()
+    if (!imageUrl) {
+      return {
+        success: false,
+        message: 'No se recibió la imagen del comprobante de pago.',
+      }
+    }
+
+    const order = await this.findOrderWithPendingPayment()
+
+    if (!order) {
+      return {
+        success: false,
+        message:
+          'No tienes un pedido activo esperando pago. Confirma primero un pedido para poder procesar el pago.',
+      }
+    }
+
+    const payment = await this.paymentService.getPaymentByOrderId(order.id)
+    if (!payment) {
+      return {
+        success: false,
+        message: 'El pedido no tiene un pago asociado. Por favor contacta al administrador.',
+      }
+    }
+
+    await this.paymentService.attachScreenshot(payment.id, imageUrl)
+
+    const customerData = {
+      amount: order.total,
+      customerPhone: order.customerPhone,
+      paymentDescription: request.paymentDescription?.trim(),
+    }
+
+    await this.notificationService.notifyPaymentScreenshotReceived(order, imageUrl, customerData)
+
+    return {
+      success: true,
+      message:
+        'Gracias! Hemos recibido tu comprobante de pago. Te notificaremos cuando sea validado por nuestro equipo. Por lo general takes few minutos.',
+      orderId: order.id,
+    }
+  }
+
   private async resolveCustomer() {
     const senderId = this.getSenderId()
     return this.customerService.resolveOrCreateFromSender(senderId)
@@ -437,6 +506,19 @@ export class SalesAssistantModule {
     const customer = await this.resolveCustomer()
     const orders = await this.orderService.listOrders({ customerId: customer.id })
     return orders.find((order) => order.status === ORDER_STATUS.PENDING_PAYMENT)
+  }
+
+  private async findOrderWithPendingPayment() {
+    const customer = await this.resolveCustomer()
+    const orders = await this.orderService.listOrders({ customerId: customer.id })
+
+    const pendingPaymentOrder = orders.find(
+      (order) =>
+        order.status === ORDER_STATUS.PENDING_PAYMENT ||
+        order.status === ORDER_STATUS.AWAITING_DEPOSIT,
+    )
+
+    return pendingPaymentOrder ?? null
   }
 
   private async findOrderForFlavorSelection() {

@@ -1,5 +1,5 @@
 import { Entity, type IEntityData } from '@wabot-dev/framework'
-import type { Money } from '../../shared/types.ts'
+import { Money, UUID } from '../../shared/types.ts'
 import { ValidationError } from '../../shared/errors.ts'
 
 export const PAYMENT_STATUS = {
@@ -8,14 +8,39 @@ export const PAYMENT_STATUS = {
   FAILED: 'failed',
   EXPIRED: 'expired',
   REFUNDED: 'refunded',
+  AWAITING_VALIDATION: 'awaiting_validation',
 } as const
 
 export type PaymentStatus = (typeof PAYMENT_STATUS)[keyof typeof PAYMENT_STATUS]
 
+export const PAYMENT_PROVIDER = {
+  BOLD: 'bold',
+  MANUAL: 'manual',
+} as const
+
+export type PaymentProvider = (typeof PAYMENT_PROVIDER)[keyof typeof PAYMENT_PROVIDER]
+
+export const VALIDATION_METHOD = {
+  MANUAL: 'manual',
+  BOLD: 'bold',
+  SCREENSHOT: 'screenshot',
+} as const
+
+export type ValidationMethod = (typeof VALIDATION_METHOD)[keyof typeof VALIDATION_METHOD]
+
+export interface ValidationRecord {
+  id: string
+  action: 'screenshot_received' | 'validated' | 'rejected'
+  screenshotUrl?: string
+  performedBy?: string
+  performedAt: string
+  reason?: string
+}
+
 export interface IPaymentData extends IEntityData {
   _type?: 'payment'
   orderId: string
-  provider: 'bold'
+  provider: PaymentProvider
   providerPaymentId?: string
   amount: Money
   currency: 'COP'
@@ -24,6 +49,14 @@ export interface IPaymentData extends IEntityData {
   paidAt?: string
   expiresAt?: string
   details?: Record<string, unknown>
+  screenshotUrl?: string
+  validationMethod?: ValidationMethod
+  validatedBy?: string
+  validatedAt?: string
+  rejectionReason?: string
+  reminderCount?: number
+  lastReminderSentAt?: string
+  validationHistory?: ValidationRecord[]
 }
 
 export const BOLD_PAYMENT_STATE = {
@@ -61,7 +94,15 @@ export class Payment extends Entity<IPaymentData> {
     return this.data.orderId
   }
 
-  get provider(): 'bold' {
+  get id(): string {
+    return this.data.id ?? ''
+  }
+
+  get createdAt(): Date {
+    return this.data.createdAt ? new Date(this.data.createdAt) : new Date()
+  }
+
+  get provider(): PaymentProvider {
     return this.data.provider
   }
 
@@ -97,11 +138,103 @@ export class Payment extends Entity<IPaymentData> {
     return this.data.details
   }
 
-  attachCheckoutLink(
-    providerPaymentId: string,
-    checkoutUrl: string,
-    expiresAt?: Date,
-  ): void {
+  get screenshotUrl(): string | undefined {
+    return this.data.screenshotUrl
+  }
+
+  get validationMethod(): ValidationMethod | undefined {
+    return this.data.validationMethod
+  }
+
+  get validatedBy(): string | undefined {
+    return this.data.validatedBy
+  }
+
+  get validatedAt(): Date | undefined {
+    return this.data.validatedAt ? new Date(this.data.validatedAt) : undefined
+  }
+
+  get rejectionReason(): string | undefined {
+    return this.data.rejectionReason
+  }
+
+  get reminderCount(): number {
+    return this.data.reminderCount ?? 0
+  }
+
+  get lastReminderSentAt(): Date | undefined {
+    return this.data.lastReminderSentAt ? new Date(this.data.lastReminderSentAt) : undefined
+  }
+
+  get validationHistory(): ValidationRecord[] {
+    return this.data.validationHistory ?? []
+  }
+
+  get isAwaitingValidation(): boolean {
+    return this.data.status === PAYMENT_STATUS.AWAITING_VALIDATION
+  }
+
+  canBeValidated(): boolean {
+    return this.isAwaitingValidation && this.data.screenshotUrl !== undefined
+  }
+
+  attachScreenshot(url: string): void {
+    const data = this.data as IPaymentData
+    data.screenshotUrl = url
+    data.status = PAYMENT_STATUS.AWAITING_VALIDATION
+    data.validationMethod = VALIDATION_METHOD.SCREENSHOT
+    this.addToHistory({
+      action: 'screenshot_received',
+      screenshotUrl: url,
+    })
+  }
+
+  markAsValidated(adminId: string): void {
+    if (!this.canBeValidated()) {
+      throw new ValidationError('Cannot validate payment: requires screenshot')
+    }
+    const data = this.data as IPaymentData
+    data.status = PAYMENT_STATUS.COMPLETED
+    data.validatedBy = adminId
+    data.validatedAt = new Date().toISOString()
+    data.paidAt = new Date().toISOString()
+    this.addToHistory({
+      action: 'validated',
+      performedBy: adminId,
+    })
+  }
+
+  markAsRejected(adminId: string, reason: string): void {
+    const data = this.data as IPaymentData
+    data.status = PAYMENT_STATUS.FAILED
+    data.rejectionReason = reason
+    data.validatedBy = adminId
+    data.validatedAt = new Date().toISOString()
+    this.addToHistory({
+      action: 'rejected',
+      performedBy: adminId,
+      reason,
+    })
+  }
+
+  incrementReminderCount(): void {
+    const data = this.data as IPaymentData
+    data.reminderCount = (data.reminderCount ?? 0) + 1
+    data.lastReminderSentAt = new Date().toISOString()
+  }
+
+  private addToHistory(record: Omit<ValidationRecord, 'id' | 'performedAt'>): void {
+    const data = this.data as IPaymentData
+    const history = data.validationHistory ?? []
+    history.push({
+      id: UUID.generate(),
+      ...record,
+      performedAt: new Date().toISOString(),
+    })
+    data.validationHistory = history
+  }
+
+  attachCheckoutLink(providerPaymentId: string, checkoutUrl: string, expiresAt?: Date): void {
     const data = this.data as IPaymentData
     data.providerPaymentId = providerPaymentId
     data.checkoutUrl = checkoutUrl

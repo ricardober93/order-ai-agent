@@ -1,6 +1,6 @@
 import { singleton, PgCrudRepository } from '@wabot-dev/framework'
 import { Pool } from 'pg'
-import { Payment } from '../domain/Payment.ts'
+import { Payment, PAYMENT_STATUS } from '../domain/Payment.ts'
 import type { PaymentStatus } from '../domain/Payment.ts'
 
 export interface PaymentRepositoryPort {
@@ -9,6 +9,8 @@ export interface PaymentRepositoryPort {
   findByProviderPaymentId(providerPaymentId: string): Promise<Payment | undefined>
   findByStatus(status: PaymentStatus): Promise<Payment[]>
   findPendingBefore(date: Date): Promise<Payment[]>
+  findAwaitingValidation(): Promise<Payment[]>
+  findAwaitingValidationOlderThan(minutes: number): Promise<Payment[]>
   create(payment: Payment): Promise<void>
   update(payment: Payment): Promise<void>
   delete(payment: Payment): Promise<void>
@@ -81,6 +83,38 @@ export class PaymentRepository extends PgCrudRepository<Payment> implements Paym
       ORDER BY created_at ASC
     `,
       [date.toISOString()],
+    )
+  }
+
+  async findAwaitingValidation(): Promise<Payment[]> {
+    return this.query(
+      `
+      SELECT * FROM ${this.table}
+      WHERE (data->>'_type') = 'payment'
+        AND (data->>'status') = $1
+      ORDER BY created_at ASC
+    `,
+      [PAYMENT_STATUS.AWAITING_VALIDATION],
+    )
+  }
+
+  async findAwaitingValidationOlderThan(minutes: number): Promise<Payment[]> {
+    const cutoffDate = new Date()
+    cutoffDate.setMinutes(cutoffDate.getMinutes() - minutes)
+
+    return this.query(
+      `
+      SELECT * FROM ${this.table}
+      WHERE (data->>'_type') = 'payment'
+        AND (data->>'status') = $1
+        AND (
+          (data->>'createdAt')::timestamp < $2
+          OR (data->>'lastReminderSentAt') IS NOT NULL 
+             AND (data->>'lastReminderSentAt')::timestamp < $2
+        )
+      ORDER BY created_at ASC
+    `,
+      [PAYMENT_STATUS.AWAITING_VALIDATION, cutoffDate.toISOString()],
     )
   }
 }

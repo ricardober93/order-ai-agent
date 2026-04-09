@@ -6,13 +6,18 @@ import {
   type BoldCreatePaymentLinkPayload,
   type BoldWebhookSignatureVerifier,
 } from '../domain/BoldTypes.ts'
-import { PAYMENT_STATUS, Payment } from '../domain/Payment.ts'
+import { PAYMENT_STATUS, PAYMENT_PROVIDER, Payment } from '../domain/Payment.ts'
 import { NotFoundError, ValidationError } from '../../shared/errors.ts'
 import { Money, UUID } from '../../shared/types.ts'
 import type { PaymentRepositoryPort } from '../infrastructure/PaymentRepository.ts'
 import type { Order } from '../../orders/domain/Order.ts'
 import { ORDER_STATUS } from '../../orders/domain/OrderTypes.ts'
 import { ScheduleService } from '../../scheduling/application/ScheduleService.ts'
+
+const PAYMENT_PROVIDER_CONFIG = process.env.PAYMENT_PROVIDER?.trim() || PAYMENT_PROVIDER.BOLD
+const REMINDER_INTERVAL_MINUTES = parseInt(process.env.ADMIN_PAYMENT_REMINDER_MINUTES || '30', 10)
+const EXPIRATION_HOURS = parseInt(process.env.ADMIN_PAYMENT_EXPIRATION_HOURS || '24', 10)
+const MAX_REMINDERS = 3
 
 export interface PaymentGatewayPort extends BoldWebhookSignatureVerifier {
   createPaymentLink(request: BoldCreatePaymentLinkRequest): Promise<BoldCreatePaymentLinkPayload>
@@ -28,6 +33,22 @@ export interface NotificationServicePort {
   notifyPaymentLinkSent(order: Order, checkoutUrl: string): Promise<void>
   notifyNewPaidOrder(order: Order): Promise<void>
   notifyPaymentExpired(order: Order): Promise<void>
+  notifyPaymentScreenshotReceived?(
+    order: Order,
+    screenshotUrl: string,
+    customerData: PaymentCustomerData,
+  ): Promise<void>
+  notifyPaymentValidated?(order: Order): Promise<void>
+  notifyPaymentRejected?(order: Order, reason: string): Promise<void>
+  notifyAdminPaymentReminder?(pendingPayments: Payment[]): Promise<void>
+  notifyAdminPaymentApproved?(order: Order): Promise<void>
+}
+
+export interface PaymentCustomerData {
+  amount: Money
+  paymentDate?: string
+  reference?: string
+  customerPhone: string
 }
 
 export interface CreatePaymentLinkOptions {
@@ -53,6 +74,14 @@ export interface BoldWebhookPayload {
   }
 }
 
+export function isManualPaymentEnabled(): boolean {
+  return PAYMENT_PROVIDER_CONFIG === PAYMENT_PROVIDER.MANUAL
+}
+
+export function getPaymentProvider(): string {
+  return PAYMENT_PROVIDER_CONFIG
+}
+
 @singleton()
 export class PaymentService {
   constructor(
@@ -64,6 +93,9 @@ export class PaymentService {
   ) {}
 
   async createPaymentLink(orderId: string, options: CreatePaymentLinkOptions): Promise<Payment> {
+    if (isManualPaymentEnabled()) {
+      throw new ValidationError('Cannot create Bold payment link when PAYMENT_PROVIDER=manual')
+    }
     if (!options.callbackUrl?.trim()) {
       throw new ValidationError('callbackUrl is required to create a Bold payment link')
     }
@@ -205,6 +237,187 @@ export class PaymentService {
     }
 
     return expiredPayments.length
+  }
+
+  async createManualPayment(orderId: string, amount: Money): Promise<Payment> {
+    if (!isManualPaymentEnabled()) {
+      throw new ValidationError('Manual payment is not enabled. Set PAYMENT_PROVIDER=manual')
+    }
+
+    const order = await this.orderRepo.findById(orderId)
+    if (!order) {
+      throw new NotFoundError('Order', orderId)
+    }
+
+    const isAwaitingDeposit = order.status === ORDER_STATUS.AWAITING_DEPOSIT
+    const isPendingPayment = order.status === ORDER_STATUS.PENDING_PAYMENT
+
+    if (!isAwaitingDeposit && !isPendingPayment) {
+      throw new ValidationError(`Cannot create payment for order in ${order.status} status`)
+    }
+
+    const existingPayment = await this.paymentRepo.findByOrderId(orderId)
+    if (existingPayment && existingPayment.status === PAYMENT_STATUS.COMPLETED) {
+      return existingPayment
+    }
+
+    const payment =
+      existingPayment ??
+      new Payment({
+        id: UUID.generate(),
+        createdAt: Date.now(),
+        _type: 'payment',
+        orderId: order.id,
+        provider: PAYMENT_PROVIDER.MANUAL,
+        amount: amount ?? order.total,
+        currency: 'COP',
+        status: PAYMENT_STATUS.PENDING,
+      })
+
+    if (!existingPayment) {
+      await this.paymentRepo.create(payment)
+    }
+
+    if (order.paymentId !== payment.id) {
+      order.attachPayment(payment.id)
+      await this.orderRepo.update(order)
+    }
+
+    return payment
+  }
+
+  async attachScreenshot(paymentId: string, screenshotUrl: string): Promise<Payment> {
+    const payment = await this.paymentRepo.findById(paymentId)
+    if (!payment) {
+      throw new NotFoundError('Payment', paymentId)
+    }
+
+    payment.attachScreenshot(screenshotUrl)
+    await this.paymentRepo.update(payment)
+
+    const order = await this.orderRepo.findByPaymentId(paymentId)
+    if (order) {
+      const customerData: PaymentCustomerData = {
+        amount: payment.amount,
+        customerPhone: order.customerPhone,
+      }
+      if (this.notificationService.notifyPaymentScreenshotReceived) {
+        await this.notificationService.notifyPaymentScreenshotReceived(
+          order,
+          screenshotUrl,
+          customerData,
+        )
+      }
+    }
+
+    return payment
+  }
+
+  async validateManualPayment(paymentId: string, adminId: string): Promise<Payment> {
+    const payment = await this.paymentRepo.findById(paymentId)
+    if (!payment) {
+      throw new NotFoundError('Payment', paymentId)
+    }
+
+    if (!payment.canBeValidated()) {
+      throw new ValidationError('Cannot validate payment: requires screenshot')
+    }
+
+    payment.markAsValidated(adminId)
+    await this.paymentRepo.update(payment)
+
+    const order = await this.orderRepo.findByPaymentId(paymentId)
+    if (order) {
+      if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
+        order.markAsPaid()
+        await this.orderRepo.update(order)
+      }
+      if (this.notificationService.notifyPaymentValidated) {
+        await this.notificationService.notifyPaymentValidated(order)
+      }
+      if (this.notificationService.notifyAdminPaymentApproved) {
+        await this.notificationService.notifyAdminPaymentApproved(order)
+      }
+    }
+
+    return payment
+  }
+
+  async rejectManualPayment(paymentId: string, adminId: string, reason: string): Promise<Payment> {
+    const payment = await this.paymentRepo.findById(paymentId)
+    if (!payment) {
+      throw new NotFoundError('Payment', paymentId)
+    }
+
+    payment.markAsRejected(adminId, reason)
+    await this.paymentRepo.update(payment)
+
+    const order = await this.orderRepo.findByPaymentId(paymentId)
+    if (order) {
+      if (this.notificationService.notifyPaymentRejected) {
+        await this.notificationService.notifyPaymentRejected(order, reason)
+      }
+    }
+
+    return payment
+  }
+
+  async getPendingValidations(): Promise<Payment[]> {
+    return this.paymentRepo.findAwaitingValidation()
+  }
+
+  async checkAndNotifyPendingValidations(): Promise<number> {
+    if (!isManualPaymentEnabled()) {
+      return 0
+    }
+
+    const pendingPayments =
+      await this.paymentRepo.findAwaitingValidationOlderThan(REMINDER_INTERVAL_MINUTES)
+    let notifiedCount = 0
+
+    for (const payment of pendingPayments) {
+      if (payment.reminderCount >= MAX_REMINDERS) {
+        continue
+      }
+
+      const hoursWaiting = (Date.now() - payment.createdAt.getTime()) / (1000 * 60 * 60)
+      if (hoursWaiting > EXPIRATION_HOURS) {
+        await this.expirePayment(payment)
+        continue
+      }
+
+      payment.incrementReminderCount()
+      await this.paymentRepo.update(payment)
+      notifiedCount++
+    }
+
+    if (notifiedCount > 0 && this.notificationService.notifyAdminPaymentReminder) {
+      await this.notificationService.notifyAdminPaymentReminder(
+        pendingPayments.filter((p) => p.reminderCount < MAX_REMINDERS),
+      )
+    }
+
+    return notifiedCount
+  }
+
+  private async expirePayment(payment: Payment): Promise<void> {
+    payment.markAsExpired()
+    await this.paymentRepo.update(payment)
+
+    const order = await this.orderRepo.findByPaymentId(payment.id)
+    if (order && order.status === ORDER_STATUS.PENDING_PAYMENT) {
+      order.markAsExpired()
+      await this.orderRepo.update(order)
+      await this.notificationService.notifyPaymentExpired(order)
+    }
+  }
+
+  async getPaymentById(paymentId: string): Promise<Payment | undefined> {
+    return this.paymentRepo.findById(paymentId)
+  }
+
+  async getPaymentByOrderId(orderId: string): Promise<Payment | undefined> {
+    return this.paymentRepo.findByOrderId(orderId)
   }
 
   private normalizeWebhookPayload(payload: BoldWebhookPayload): {
