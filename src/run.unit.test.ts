@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { requireWhatsAppBootstrap, resolveBotChannel, resolveControllers } from './bootstrap.ts'
+import { requireWhatsAppBootstrap, resolveBotChannel, resolveControllers } from './run.ts'
 
 test('resolveBotChannel defaults to cmd', () => {
   assert.equal(resolveBotChannel({ BOT_CHANNEL: undefined }), 'cmd')
@@ -28,7 +28,7 @@ test('resolveControllers loads whatsapp controller only when bootstrap config ex
 
   try {
     const controllers = await resolveControllers('whatsapp')
-    assert.equal(controllers[0].name, 'MyWhatsappChatController')
+    assert.equal(controllers[0].name, 'ProdWhatsAppController')
   } finally {
     if (original === undefined) {
       delete process.env.WHATSAPP_BUSINESS_NUMBER

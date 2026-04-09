@@ -4,8 +4,8 @@
   "main": "./dist/run.js",
   "type": "module",
   "scripts": {
-    "dev": "node --import=@yucacodes/ts ./src/run.ts",
-    "build": "tsc --noEmit && tsup-node ./src/run.ts --format esm --clean --no-splitting --sourcemap",
+    "dev": "node --import=@yucacodes/ts ./src/run-boot.ts",
+    "build": "tsc --noEmit && tsup-node ./src/run-boot.ts --format esm --clean --no-splitting --sourcemap",
     "start": "node ./dist/run.js",
     "fmt": "prettier --write .",
     "fmt:check": "prettier --check .",
