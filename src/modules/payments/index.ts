@@ -71,3 +71,5 @@ export type {
   BoldWebhookRequest,
   BoldWebhookResult,
 } from './application/BoldWebhookService.ts'
+
+export { PaymentReminderCron } from './infrastructure/PaymentReminderCron.ts'

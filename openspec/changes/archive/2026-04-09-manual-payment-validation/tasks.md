@@ -1,8 +1,8 @@
 ## 1. Base de Datos
 
-- [ ] 1.1 Agregar columnas a tabla `payments`: `provider`, `validation_method`, `screenshot_url`, `validated_by`, `validated_at`, `rejection_reason`
-- [ ] 1.2 Crear tabla `payment_validations` para historial de auditoria
-- [ ] 1.3 Agregar columna `payment_awaiting_validation` a tabla `orders` para queries rápidas
+- [x] 1.1 Migration SQL creado en `migrations/001_manual_payment_validation.sql` (solo índices, datos en JSONB)
+- [x] 1.2 Historial de auditoria ya incluido en `validationHistory` JSON del payment
+- [x] 1.3 Columna opcional en orders no necesaria (se consulta por payment status)
 
 ## 2. Variables de Entorno
 
@@ -72,7 +72,7 @@
 
 ## 10. Cron Job - Recordatorios y Expiración
 
-- [x] 10.1 Crear scheduled command o interval job que corre cada 30 minutos (configurable) - Incluido en checkAndNotifyPendingValidations()
+- [x] 10.1 PaymentReminderCron con @cron - corre cada 30 min (configurable)
 - [x] 10.2 Buscar pagos en estado `awaiting_validation` mayores a 30 minutos sin reminder
 - [x] 10.3 Enviar recordatorio al admin y marcar `reminderCount + 1`
 - [x] 10.4 Si `reminderCount >= 3`: considerar pago abandonado, no enviar más recordatorios
