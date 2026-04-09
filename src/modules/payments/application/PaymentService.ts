@@ -6,12 +6,9 @@ import {
   type BoldCreatePaymentLinkPayload,
   type BoldWebhookSignatureVerifier,
 } from '../domain/BoldTypes.ts'
-import {
-  PAYMENT_STATUS,
-  Payment,
-} from '../domain/Payment.ts'
+import { PAYMENT_STATUS, Payment } from '../domain/Payment.ts'
 import { NotFoundError, ValidationError } from '../../shared/errors.ts'
-import { UUID } from '../../shared/types.ts'
+import { Money, UUID } from '../../shared/types.ts'
 import type { PaymentRepositoryPort } from '../infrastructure/PaymentRepository.ts'
 import type { Order } from '../../orders/domain/Order.ts'
 import { ORDER_STATUS } from '../../orders/domain/OrderTypes.ts'
@@ -35,9 +32,10 @@ export interface NotificationServicePort {
 
 export interface CreatePaymentLinkOptions {
   callbackUrl: string
-  paymentMethods?: Array<typeof BOLD_PAYMENT_METHOD[keyof typeof BOLD_PAYMENT_METHOD]>
+  paymentMethods?: Array<(typeof BOLD_PAYMENT_METHOD)[keyof typeof BOLD_PAYMENT_METHOD]>
   payerEmail?: string
   imageUrl?: string
+  amountOverride?: Money
 }
 
 export interface BoldWebhookPayload {
@@ -65,10 +63,7 @@ export class PaymentService {
     private businessHoursService: ScheduleService,
   ) {}
 
-  async createPaymentLink(
-    orderId: string,
-    options: CreatePaymentLinkOptions,
-  ): Promise<Payment> {
+  async createPaymentLink(orderId: string, options: CreatePaymentLinkOptions): Promise<Payment> {
     if (!options.callbackUrl?.trim()) {
       throw new ValidationError('callbackUrl is required to create a Bold payment link')
     }
@@ -80,9 +75,14 @@ export class PaymentService {
       throw new NotFoundError('Order', orderId)
     }
 
-    if (order.status !== ORDER_STATUS.PENDING_PAYMENT) {
+    const isAwaitingDeposit = order.status === ORDER_STATUS.AWAITING_DEPOSIT
+    const isPendingPayment = order.status === ORDER_STATUS.PENDING_PAYMENT
+
+    if (!isAwaitingDeposit && !isPendingPayment) {
       throw new ValidationError(`Cannot create payment link for order in ${order.status} status`)
     }
+
+    const paymentAmount = options.amountOverride ?? order.total
 
     const existingPayment = await this.paymentRepo.findByOrderId(order.id)
     if (
@@ -101,7 +101,7 @@ export class PaymentService {
         _type: 'payment',
         orderId: order.id,
         provider: 'bold',
-        amount: order.total,
+        amount: paymentAmount,
         currency: 'COP',
         status: PAYMENT_STATUS.PENDING,
       })
@@ -115,9 +115,9 @@ export class PaymentService {
 
     const link = await this.boldClient.createPaymentLink({
       amount_type: BOLD_AMOUNT_TYPE.CLOSE,
-      amount: order.total,
+      amount: paymentAmount,
       subtotal: order.getItemsTotal(),
-      description: `Pedido ${order.id}`,
+      description: isAwaitingDeposit ? `Anticipo Pedido ${order.id}` : `Pedido ${order.id}`,
       callback_url: options.callbackUrl,
       payment_methods: options.paymentMethods ?? [BOLD_PAYMENT_METHOD.PAY_BY_LINK],
       payer_email: options.payerEmail,
@@ -155,7 +155,8 @@ export class PaymentService {
     const payment =
       (event.providerPaymentId
         ? await this.paymentRepo.findByProviderPaymentId(event.providerPaymentId)
-        : undefined) ?? (event.orderId ? await this.paymentRepo.findByOrderId(event.orderId) : undefined)
+        : undefined) ??
+      (event.orderId ? await this.paymentRepo.findByOrderId(event.orderId) : undefined)
 
     if (!payment) {
       throw new NotFoundError('Payment', event.providerPaymentId ?? event.orderId ?? 'unknown')
@@ -212,7 +213,8 @@ export class PaymentService {
     status: string
   } {
     const data = payload.data ?? {}
-    const providerPaymentId = data.payment_id ?? payload.payment_id ?? data.link_id ?? payload.link_id
+    const providerPaymentId =
+      data.payment_id ?? payload.payment_id ?? data.link_id ?? payload.link_id
     const orderId = data.order_id ?? payload.order_id
     const status = (data.status ?? payload.status ?? '').trim()
 

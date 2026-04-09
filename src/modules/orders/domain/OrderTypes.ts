@@ -7,6 +7,7 @@ import type { IProductSnapshot } from '../../catalog/domain/CatalogTypes.ts'
 
 export const ORDER_STATUS = {
   CART: 'cart',
+  AWAITING_DEPOSIT: 'awaiting_deposit',
   PENDING_PAYMENT: 'pending_payment',
   PAID: 'paid',
   PREPARING: 'preparing',
@@ -52,6 +53,9 @@ export interface IOrderData extends IEntityData {
   total: Money
   deliveryAddress: string
   deliveryFee: Money
+  depositAmount?: Money
+  depositPaid?: boolean
+  remainingAmount?: Money
   paymentId?: string
   paymentStatus?: 'pending' | 'completed' | 'failed' | 'expired'
   notes?: string
@@ -87,7 +91,12 @@ export interface ICart {
 }
 
 export const OrderStateTransitions: Record<OrderStatus, OrderStatus[]> = {
-  [ORDER_STATUS.CART]: [ORDER_STATUS.PENDING_PAYMENT, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.CART]: [ORDER_STATUS.AWAITING_DEPOSIT, ORDER_STATUS.CANCELLED],
+  [ORDER_STATUS.AWAITING_DEPOSIT]: [
+    ORDER_STATUS.PENDING_PAYMENT,
+    ORDER_STATUS.EXPIRED,
+    ORDER_STATUS.CANCELLED,
+  ],
   [ORDER_STATUS.PENDING_PAYMENT]: [ORDER_STATUS.PAID, ORDER_STATUS.EXPIRED, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.PAID]: [ORDER_STATUS.PREPARING, ORDER_STATUS.CANCELLED],
   [ORDER_STATUS.PREPARING]: [ORDER_STATUS.READY, ORDER_STATUS.CANCELLED],
@@ -95,7 +104,7 @@ export const OrderStateTransitions: Record<OrderStatus, OrderStatus[]> = {
   [ORDER_STATUS.IN_TRANSIT]: [ORDER_STATUS.DELIVERED],
   [ORDER_STATUS.DELIVERED]: [],
   [ORDER_STATUS.CANCELLED]: [],
-  [ORDER_STATUS.EXPIRED]: [ORDER_STATUS.CART, ORDER_STATUS.PENDING_PAYMENT],
+  [ORDER_STATUS.EXPIRED]: [ORDER_STATUS.CART, ORDER_STATUS.AWAITING_DEPOSIT],
 }
 
 export interface IOrderSummary {

@@ -129,7 +129,9 @@ export class SalesAssistantModule {
   @description('Lista el catálogo disponible para ayudar al cliente a elegir productos')
   async showCatalog(request: CatalogQueryRequest) {
     const products = await this.productService.listProducts(this.buildCatalogQuery(request))
-    const visibleProducts = request.availableOnly ? products.filter((product) => product.isAvailable) : products
+    const visibleProducts = request.availableOnly
+      ? products.filter((product) => product.isAvailable)
+      : products
     return {
       customer: await this.resolveCustomerContext(),
       message: this.formatCatalog(visibleProducts),
@@ -243,24 +245,37 @@ export class SalesAssistantModule {
 
   @description('Genera o reutiliza el link de pago Bold para el pedido actual pendiente de pago')
   async createPaymentLink(request: PaymentLinkRequest) {
-    const order = await this.findLatestPendingPaymentOrder()
+    let order = await this.findLatestAwaitingDepositOrder()
+    let isDepositLink = false
+
+    if (!order) {
+      order = await this.findLatestPendingPaymentOrder()
+    } else {
+      isDepositLink = true
+    }
+
     if (!order) {
       throw new ValidationError('No hay un pedido pendiente de pago para generar el link')
     }
 
     const callbackUrl = this.resolveCallbackUrl(request.callbackUrl)
+    const amountOverride = isDepositLink ? (order.depositAmount ?? order.total / 2) : undefined
+
     const payment = await this.paymentService.createPaymentLink(order.id, {
       callbackUrl,
       payerEmail: request.payerEmail.trim() || undefined,
       imageUrl: request.imageUrl.trim() || undefined,
+      amountOverride,
     })
+
+    const messagePrefix = isDepositLink ? 'Anticipo (50%)' : 'Pago'
 
     return {
       orderId: order.id,
       payment: this.serializePayment(payment),
       message: payment.checkoutUrl
-        ? `Link de pago generado para el pedido ${order.id}.`
-        : `Pago preparado para el pedido ${order.id}.`,
+        ? `${messagePrefix} - Link de pago generado para el pedido ${order.id}. Total: ${Money.format(order.total)}`
+        : `${messagePrefix} preparado para el pedido ${order.id}.`,
     }
   }
 
@@ -368,7 +383,10 @@ export class SalesAssistantModule {
     throw new ValidationError('serviceMode debe ser delivery o pickup')
   }
 
-  private resolveDeliveryAddress(defaultAddress: string | undefined, request: ConfirmOrderRequest): string {
+  private resolveDeliveryAddress(
+    defaultAddress: string | undefined,
+    request: ConfirmOrderRequest,
+  ): string {
     const explicitAddress = request.deliveryAddress.trim()
     if (explicitAddress) {
       return explicitAddress
@@ -409,10 +427,29 @@ export class SalesAssistantModule {
     return orders[0]
   }
 
+  private async findLatestAwaitingDepositOrder() {
+    const customer = await this.resolveCustomer()
+    const orders = await this.orderService.listOrders({ customerId: customer.id })
+    return orders.find((order) => order.status === ORDER_STATUS.AWAITING_DEPOSIT)
+  }
+
   private async findLatestPendingPaymentOrder() {
     const customer = await this.resolveCustomer()
     const orders = await this.orderService.listOrders({ customerId: customer.id })
     return orders.find((order) => order.status === ORDER_STATUS.PENDING_PAYMENT)
+  }
+
+  private async findOrderForFlavorSelection() {
+    const customer = await this.resolveCustomer()
+    const orders = await this.orderService.listOrders({ customerId: customer.id })
+    const paidOrder = orders.find(
+      (order) =>
+        order.status === ORDER_STATUS.PAID ||
+        order.status === ORDER_STATUS.PREPARING ||
+        order.status === ORDER_STATUS.READY ||
+        order.status === ORDER_STATUS.IN_TRANSIT,
+    )
+    return paidOrder ?? null
   }
 
   private serializeCart(cart: {
@@ -481,7 +518,9 @@ export class SalesAssistantModule {
     }
   }
 
-  private formatCatalog(products: Array<{ id: string; name: string; basePrice: number; isAvailable: boolean }>) {
+  private formatCatalog(
+    products: Array<{ id: string; name: string; basePrice: number; isAvailable: boolean }>,
+  ) {
     if (products.length === 0) {
       return 'No hay productos disponibles para mostrar.'
     }

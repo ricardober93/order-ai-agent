@@ -22,6 +22,7 @@ function buildProgressBar(order: Order): string {
         ]
       : [
           ORDER_STATUS.CART,
+          ORDER_STATUS.AWAITING_DEPOSIT,
           ORDER_STATUS.PENDING_PAYMENT,
           ORDER_STATUS.PAID,
           ORDER_STATUS.PREPARING,

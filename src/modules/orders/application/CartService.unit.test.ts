@@ -155,7 +155,9 @@ test('CartService: confirmCart fails if empty and creates order when valid', asy
 
   const order = await service.confirmCart(customer.id, 'Calle 7 # 20-10', 2000)
   assert.ok(createdOrder)
-  assert.equal(order.status, 'pending_payment')
+  assert.equal(order.status, 'awaiting_deposit')
+  assert.equal(order.depositAmount, 3000)
+  assert.equal(order.remainingAmount, 3000)
   assert.equal(order.total, 6000)
   assert.equal(await service.getCart(customer.id), undefined)
 })

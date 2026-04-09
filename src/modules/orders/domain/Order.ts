@@ -61,6 +61,18 @@ export class Order extends Entity<IOrderData> {
     return this.data.deliveredAt ? new Date(this.data.deliveredAt) : undefined
   }
 
+  get depositAmount(): Money | undefined {
+    return this.data.depositAmount
+  }
+
+  get depositPaid(): boolean {
+    return this.data.depositPaid ?? false
+  }
+
+  get remainingAmount(): Money | undefined {
+    return this.data.remainingAmount
+  }
+
   // State Machine Methods
 
   canTransitionTo(newStatus: OrderStatus): boolean {
@@ -151,9 +163,13 @@ export class Order extends Entity<IOrderData> {
     this.data.deliveryAddress = deliveryAddress.trim()
     this.data.deliveryFee = serviceMode === SERVICE_MODE.PICKUP ? 0 : deliveryFee
     this.data.total = this.calculateItemsTotal() + this.data.deliveryFee
-    this.data.status = ORDER_STATUS.PENDING_PAYMENT
 
-    // Set expiration (30 minutes)
+    const halfTotal = this.data.total / 2
+    this.data.depositAmount = halfTotal
+    this.data.depositPaid = false
+    this.data.remainingAmount = halfTotal
+    this.data.status = ORDER_STATUS.AWAITING_DEPOSIT
+
     const expiresAt = new Date()
     expiresAt.setMinutes(expiresAt.getMinutes() + 30)
     this.data.expiresAt = expiresAt.toISOString()
@@ -162,7 +178,11 @@ export class Order extends Entity<IOrderData> {
   // Payment operations
 
   attachPayment(paymentId: string): void {
-    if (this.data.status !== ORDER_STATUS.PENDING_PAYMENT) {
+    const canAttach =
+      this.data.status === ORDER_STATUS.PENDING_PAYMENT ||
+      this.data.status === ORDER_STATUS.AWAITING_DEPOSIT
+
+    if (!canAttach) {
       throw new ValidationError('Cannot attach payment to order not awaiting payment')
     }
 
@@ -181,12 +201,72 @@ export class Order extends Entity<IOrderData> {
 
   markPaymentAsFailed(reason: string): void {
     this.data.paymentStatus = 'failed'
-    // Don't change order status, allow retry
   }
 
   markAsExpired(): void {
-    this.transitionTo(ORDER_STATUS.EXPIRED, 'Payment link expired')
+    if (this.data.status === ORDER_STATUS.AWAITING_DEPOSIT) {
+      this.transitionTo(ORDER_STATUS.EXPIRED, 'Deposit link expired')
+    } else {
+      this.transitionTo(ORDER_STATUS.EXPIRED, 'Payment link expired')
+    }
     this.data.paymentStatus = 'expired'
+  }
+
+  // Deposit operations
+
+  markDepositAsPaid(): void {
+    if (this.data.status !== ORDER_STATUS.AWAITING_DEPOSIT) {
+      throw new ValidationError('Order is not awaiting deposit')
+    }
+
+    this.transitionTo(ORDER_STATUS.PENDING_PAYMENT, 'Deposit paid')
+    this.data.depositPaid = true
+  }
+
+  validateDepositAmount(amount: Money): 'valid' | 'less' | 'over' {
+    const expectedDeposit = this.data.depositAmount ?? 0
+
+    if (amount < expectedDeposit) {
+      return 'less'
+    }
+
+    if (amount > expectedDeposit) {
+      return 'over'
+    }
+
+    return 'valid'
+  }
+
+  applyOverpayment(amount: Money): void {
+    if (this.data.remainingAmount === undefined) {
+      return
+    }
+
+    const overpayment = amount - (this.data.depositAmount ?? 0)
+    this.data.remainingAmount = Math.max(0, this.data.remainingAmount - overpayment)
+  }
+
+  canModifySize(): boolean {
+    return !this.data.depositPaid
+  }
+
+  // Retry expired payment
+
+  retryPayment(): void {
+    if (this.data.status === ORDER_STATUS.EXPIRED) {
+      if (this.data.depositPaid === false) {
+        this.data.status = ORDER_STATUS.AWAITING_DEPOSIT
+      } else {
+        this.data.status = ORDER_STATUS.PENDING_PAYMENT
+      }
+      this.data.paymentStatus = 'pending'
+
+      const expiresAt = new Date()
+      expiresAt.setMinutes(expiresAt.getMinutes() + 30)
+      this.data.expiresAt = expiresAt.toISOString()
+    } else {
+      throw new ValidationError('Only expired orders can be retried')
+    }
   }
 
   // Fulfillment operations
@@ -218,21 +298,6 @@ export class Order extends Entity<IOrderData> {
       throw new ValidationError(`Cannot cancel order in ${this.data.status} status`)
     }
     this.transitionTo(ORDER_STATUS.CANCELLED, reason)
-  }
-
-  // Retry expired payment
-  retryPayment(): void {
-    if (this.data.status !== ORDER_STATUS.EXPIRED) {
-      throw new ValidationError('Only expired orders can be retried')
-    }
-
-    this.data.status = ORDER_STATUS.PENDING_PAYMENT
-    this.data.paymentStatus = 'pending'
-
-    // Reset expiration
-    const expiresAt = new Date()
-    expiresAt.setMinutes(expiresAt.getMinutes() + 30)
-    this.data.expiresAt = expiresAt.toISOString()
   }
 
   // Calculation helpers
