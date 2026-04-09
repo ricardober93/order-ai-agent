@@ -202,7 +202,12 @@ export class PaymentService {
       if (!order) {
         throw new NotFoundError('Order by payment', payment.id)
       }
-      if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
+      if (order.status === ORDER_STATUS.AWAITING_DEPOSIT) {
+        order.markDepositAsPaid()
+        order.markAsPaid()
+        await this.orderRepo.update(order)
+        await this.notificationService.notifyNewPaidOrder(order)
+      } else if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
         order.markAsPaid()
         await this.orderRepo.update(order)
         await this.notificationService.notifyNewPaidOrder(order)
@@ -328,15 +333,24 @@ export class PaymentService {
 
     const order = await this.orderRepo.findByPaymentId(paymentId)
     if (order) {
-      if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
+      if (order.status === ORDER_STATUS.AWAITING_DEPOSIT) {
+        order.markDepositAsPaid()
+        if (payment.amount >= order.total) {
+          order.markAsPaid()
+          if (this.notificationService.notifyAdminPaymentApproved) {
+            await this.notificationService.notifyAdminPaymentApproved(order)
+          }
+        }
+        await this.orderRepo.update(order)
+      } else if (order.status === ORDER_STATUS.PENDING_PAYMENT) {
         order.markAsPaid()
         await this.orderRepo.update(order)
+        if (this.notificationService.notifyAdminPaymentApproved) {
+          await this.notificationService.notifyAdminPaymentApproved(order)
+        }
       }
       if (this.notificationService.notifyPaymentValidated) {
         await this.notificationService.notifyPaymentValidated(order)
-      }
-      if (this.notificationService.notifyAdminPaymentApproved) {
-        await this.notificationService.notifyAdminPaymentApproved(order)
       }
     }
 

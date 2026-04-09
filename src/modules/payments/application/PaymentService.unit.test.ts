@@ -260,3 +260,270 @@ test('PaymentService: createPaymentLink is blocked when business is closed', asy
     BusinessHoursError,
   )
 })
+
+test('PaymentService: validateManualPayment advances order from awaiting_deposit to pending_payment (deposit)', async () => {
+  const order = buildOrder({ status: ORDER_STATUS.AWAITING_DEPOSIT, depositAmount: 3250, depositPaid: false })
+  const payment = new Payment({
+    id: 'payment-1',
+    createdAt: Date.now(),
+    _type: 'payment',
+    orderId: order.id,
+    provider: 'manual',
+    amount: 3250, // deposit (50% = 3250)
+    currency: 'COP',
+    status: PAYMENT_STATUS.AWAITING_VALIDATION,
+  })
+  payment.attachScreenshot('https://example.com/screenshot.jpg')
+  order.attachPayment(payment.id)
+  
+  const paymentRepo = {
+    findById: async (id: string) => id === payment.id ? payment : undefined,
+    findByOrderId: async () => undefined,
+    findByProviderPaymentId: async () => undefined,
+    findByStatus: async () => [],
+    findPendingBefore: async () => [],
+    findAwaitingValidation: async () => [],
+    findAwaitingValidationOlderThan: async () => [],
+    create: async () => {},
+    update: async () => {},
+    delete: async () => {},
+    findAll: async () => [],
+  }
+  
+  const orderRepo = {
+    findById: async (orderId: string) => order.id === orderId ? order : undefined,
+    findByPaymentId: async (paymentId: string) => order.paymentId === paymentId ? order : undefined,
+    update: async () => {},
+  }
+
+  let validatedNotificationSent = false
+  let adminApprovalNotificationSent = false
+
+  const service = new PaymentService(
+    paymentRepo,
+    orderRepo,
+    {
+      createPaymentLink: async () => ({ payment_link: '', url: '' }),
+      verifyWebhookSignature: () => true,
+    },
+    buildNotifications({
+      notifyPaymentValidated: async () => { validatedNotificationSent = true },
+      notifyAdminPaymentApproved: async () => { adminApprovalNotificationSent = true },
+    }),
+    buildBusinessHoursService(),
+  )
+
+  await service.validateManualPayment(payment.id, 'admin-1')
+
+  assert.equal(order.status, ORDER_STATUS.PENDING_PAYMENT)
+  assert.equal(order.depositPaid, true)
+  assert.equal(validatedNotificationSent, true)
+  assert.equal(adminApprovalNotificationSent, false) // no admin notification for deposit only
+})
+
+test('PaymentService: validateManualPayment advances order from awaiting_deposit to paid (full payment)', async () => {
+  const order = buildOrder({ status: ORDER_STATUS.AWAITING_DEPOSIT, depositAmount: 3250, depositPaid: false })
+  const payment = new Payment({
+    id: 'payment-1',
+    createdAt: Date.now(),
+    _type: 'payment',
+    orderId: order.id,
+    provider: 'manual',
+    amount: 6500, // full payment
+    currency: 'COP',
+    status: PAYMENT_STATUS.AWAITING_VALIDATION,
+  })
+  payment.attachScreenshot('https://example.com/screenshot.jpg')
+  order.attachPayment(payment.id)
+  
+  const paymentRepo = {
+    findById: async (id: string) => id === payment.id ? payment : undefined,
+    findByOrderId: async () => undefined,
+    findByProviderPaymentId: async () => undefined,
+    findByStatus: async () => [],
+    findPendingBefore: async () => [],
+    findAwaitingValidation: async () => [],
+    findAwaitingValidationOlderThan: async () => [],
+    create: async () => {},
+    update: async () => {},
+    delete: async () => {},
+    findAll: async () => [],
+  }
+  
+  const orderRepo = {
+    findById: async (orderId: string) => order.id === orderId ? order : undefined,
+    findByPaymentId: async (paymentId: string) => order.paymentId === paymentId ? order : undefined,
+    update: async () => {},
+  }
+
+  let validatedNotificationSent = false
+  let adminApprovalNotificationSent = false
+
+  const service = new PaymentService(
+    paymentRepo,
+    orderRepo,
+    {
+      createPaymentLink: async () => ({ payment_link: '', url: '' }),
+      verifyWebhookSignature: () => true,
+    },
+    buildNotifications({
+      notifyPaymentValidated: async () => { validatedNotificationSent = true },
+      notifyAdminPaymentApproved: async () => { adminApprovalNotificationSent = true },
+    }),
+    buildBusinessHoursService(),
+  )
+
+  await service.validateManualPayment(payment.id, 'admin-1')
+
+  assert.equal(order.status, ORDER_STATUS.PAID)
+  assert.equal(order.depositPaid, true)
+  assert.equal(validatedNotificationSent, true)
+  assert.equal(adminApprovalNotificationSent, true) // admin notified for full payment
+})
+  const { paymentRepo, orderRepo, payments } = buildRepos(order)
+
+  const payment = new Payment({
+    id: 'payment-1',
+    createdAt: Date.now(),
+    _type: 'payment',
+    orderId: order.id,
+    provider: 'manual',
+    amount: 3250, // deposit (50% = 3250)
+    currency: 'COP',
+    status: PAYMENT_STATUS.AWAITING_VALIDATION,
+  })
+  payment.attachScreenshot('https://example.com/screenshot.jpg')
+  payments.push(payment)
+  order.attachPayment(payment.id)
+
+  let validatedNotificationSent = false
+  let adminApprovalNotificationSent = false
+
+  const service = new PaymentService(
+    paymentRepo,
+    orderRepo,
+    {
+      createPaymentLink: async () => ({ payment_link: '', url: '' }),
+      verifyWebhookSignature: () => true,
+    },
+    buildNotifications({
+      notifyPaymentValidated: async () => {
+        validatedNotificationSent = true
+      },
+      notifyAdminPaymentApproved: async () => {
+        adminApprovalNotificationSent = true
+      },
+    }),
+    buildBusinessHoursService(),
+  )
+
+  await service.validateManualPayment(payment.id, 'admin-1')
+
+  assert.equal(order.status, ORDER_STATUS.PENDING_PAYMENT)
+  assert.equal(order.depositPaid, true)
+  assert.equal(validatedNotificationSent, true)
+  assert.equal(adminApprovalNotificationSent, false) // no admin notification for deposit only
+})
+
+test('PaymentService: validateManualPayment advances order from awaiting_deposit to paid (full payment)', async () => {
+  const order = buildOrder({
+    status: ORDER_STATUS.AWAITING_DEPOSIT,
+    depositAmount: 3250,
+    depositPaid: false,
+  })
+  const { paymentRepo, orderRepo, payments } = buildRepos(order)
+
+  const payment = new Payment({
+    id: 'payment-1',
+    createdAt: Date.now(),
+    _type: 'payment',
+    orderId: order.id,
+    provider: 'manual',
+    amount: 6500, // full payment
+    currency: 'COP',
+    status: PAYMENT_STATUS.AWAITING_VALIDATION,
+  })
+  payment.attachScreenshot('https://example.com/screenshot.jpg')
+  payments.push(payment)
+  order.attachPayment(payment.id)
+
+  let validatedNotificationSent = false
+  let adminApprovalNotificationSent = false
+
+  const service = new PaymentService(
+    paymentRepo,
+    orderRepo,
+    {
+      createPaymentLink: async () => ({ payment_link: '', url: '' }),
+      verifyWebhookSignature: () => true,
+    },
+    buildNotifications({
+      notifyPaymentValidated: async () => {
+        validatedNotificationSent = true
+      },
+      notifyAdminPaymentApproved: async () => {
+        adminApprovalNotificationSent = true
+      },
+    }),
+    buildBusinessHoursService(),
+  )
+
+  await service.validateManualPayment(payment.id, 'admin-1')
+
+  assert.equal(order.status, ORDER_STATUS.PAID)
+  assert.equal(order.depositPaid, true)
+  assert.equal(validatedNotificationSent, true)
+  assert.equal(adminApprovalNotificationSent, true) // admin notified for full payment
+})
+
+test('PaymentService: processPaymentWebhook advances order from awaiting_deposit to paid', async () => {
+  const order = buildOrder({
+    status: ORDER_STATUS.AWAITING_DEPOSIT,
+    depositAmount: 3250,
+    depositPaid: false,
+  })
+  const { paymentRepo, orderRepo, payments } = buildRepos(order)
+
+  const payment = new Payment({
+    id: 'payment-1',
+    createdAt: Date.now(),
+    _type: 'payment',
+    orderId: order.id,
+    provider: 'bold',
+    amount: order.total,
+    currency: 'COP',
+    status: PAYMENT_STATUS.PENDING,
+  })
+  payment.attachCheckoutLink('LNK_123', 'https://checkout.bold.co/LNK_123')
+  payments.push(payment)
+  order.attachPayment(payment.id)
+
+  let adminNotificationSent = false
+
+  const service = new PaymentService(
+    paymentRepo,
+    orderRepo,
+    {
+      createPaymentLink: async () => ({ payment_link: '', url: '' }),
+      verifyWebhookSignature: () => true,
+    },
+    buildNotifications({
+      notifyNewPaidOrder: async () => {
+        adminNotificationSent = true
+      },
+    }),
+    buildBusinessHoursService(),
+  )
+
+  await service.processPaymentWebhook(
+    JSON.stringify({
+      payment_id: 'LNK_123',
+      status: 'SALE_APPROVED',
+    }),
+    'valid-signature',
+  )
+
+  assert.equal(order.status, ORDER_STATUS.PAID)
+  assert.equal(order.depositPaid, true)
+  assert.equal(adminNotificationSent, true)
+})
