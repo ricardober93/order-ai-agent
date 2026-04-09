@@ -30,11 +30,7 @@ export {
   mapBoldPaymentStatus,
 } from './domain/Payment.ts'
 
-export type {
-  PaymentStatus,
-  IPaymentData,
-  BoldPaymentState,
-} from './domain/Payment.ts'
+export type { PaymentStatus, IPaymentData, BoldPaymentState } from './domain/Payment.ts'
 
 export {
   BoldClient,
@@ -43,17 +39,13 @@ export {
   type BoldTransportResponse,
 } from './infrastructure/BoldClient.ts'
 
-export {
-  PaymentRepository,
-} from './infrastructure/PaymentRepository.ts'
+export { MockBoldClient } from './infrastructure/MockBoldClient.ts'
 
-export type {
-  PaymentRepositoryPort,
-} from './infrastructure/PaymentRepository.ts'
+export { PaymentRepository } from './infrastructure/PaymentRepository.ts'
 
-export {
-  PaymentService,
-} from './application/PaymentService.ts'
+export type { PaymentRepositoryPort } from './infrastructure/PaymentRepository.ts'
+
+export { PaymentService } from './application/PaymentService.ts'
 
 export type {
   PaymentGatewayPort,
@@ -62,22 +54,17 @@ export type {
   CreatePaymentLinkOptions,
 } from './application/PaymentService.ts'
 
-export {
-  BoldWebhookController,
-} from './infrastructure/BoldWebhookController.ts'
+export { BoldWebhookController } from './infrastructure/BoldWebhookController.ts'
 
-export {
-  BoldPaymentLinkService,
-} from './application/BoldPaymentLinkService.ts'
+export { BoldPaymentLinkService } from './application/BoldPaymentLinkService.ts'
 
 export type {
+  BoldPaymentLinkClient,
   BoldPaymentLinkOrderRepositoryPort,
   BoldPaymentLinkResult,
 } from './application/BoldPaymentLinkService.ts'
 
-export {
-  BoldWebhookService,
-} from './application/BoldWebhookService.ts'
+export { BoldWebhookService } from './application/BoldWebhookService.ts'
 
 export type {
   BoldOrderPaymentServicePort,

@@ -1,6 +1,11 @@
 import { NotFoundError, ValidationError } from '../../shared/errors.ts'
-import type { BoldCreatePaymentLinkRequest } from '../domain/BoldTypes.ts'
-import type { BoldClient } from '../infrastructure/BoldClient.ts'
+import type {
+  BoldCreatePaymentLinkRequest,
+  BoldCreatePaymentLinkPayload,
+  BoldPaymentLinkResponse,
+  BoldPaymentMethodsResponse,
+  BoldWebhookSignatureVerifier,
+} from '../domain/BoldTypes.ts'
 import type { Order } from '../../orders/domain/Order.ts'
 
 export interface BoldPaymentLinkOrderRepositoryPort {
@@ -15,9 +20,15 @@ export interface BoldPaymentLinkResult {
   reused: boolean
 }
 
+export interface BoldPaymentLinkClient extends BoldWebhookSignatureVerifier {
+  createPaymentLink(request: BoldCreatePaymentLinkRequest): Promise<BoldCreatePaymentLinkPayload>
+  getPaymentLink(paymentLinkId: string): Promise<BoldPaymentLinkResponse['payload']>
+  listPaymentMethods(): Promise<BoldPaymentMethodsResponse['payload']>
+}
+
 export class BoldPaymentLinkService {
   constructor(
-    private boldClient: BoldClient,
+    private boldClient: BoldPaymentLinkClient,
     private orderRepo: BoldPaymentLinkOrderRepositoryPort,
   ) {}
 
