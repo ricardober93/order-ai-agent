@@ -85,7 +85,7 @@ Reglas que garantizan extracción:
 | `conversation_abandoned` | Cron detecta inactividad | lastActivityAt, lastState, cartValue |
 | `conversation_with_human` | Admin consulta orden activa | adminPhone, reason |
 | `order_created` | ConfirmOrder exitoso | orderId, total, itemCount, serviceMode |
-| `payment_completed` | Webhook Bold aprueba | orderId, amount, provider |
+| `payment_completed` | Webhook Bold aprueba | customerId, amount, provider |
 
 ### Por qué `conversation_closed` ≠ `order_created`
 
@@ -150,7 +150,7 @@ if (outcome === BOLD_WEBHOOK_OUTCOME.APPROVED) {
   const order = await this.orderService.markOrderAsPaid(payload.payment_id)
 
   // ← Metrics: pago confirmado
-  await this.metricsCollector.trackPaymentCompleted(order.id, order.total, 'bold')
+  await this.metricsCollector.trackPaymentCompleted(order.id, order.total, order.customerId, 'bold')
 
   return { ... }
 }
@@ -259,6 +259,13 @@ order_bot_metrics.data
 // payment_completed
 { amount: 15000, provider: 'bold' }
 ```
+
+### `customerId` en `payment_completed`
+
+El `customerId` en `payment_completed` es el número de WhatsApp del customer (ej: `+573001234567`). Se obtiene del orden que devuelve `markOrderAsPaid()`, no del payload de Bold. Esto permite:
+- Correlacionar pagos con conversaciones del mismo customer
+- Detectar abandonos que terminaron en pago
+- Calcular métricas por customer sin joins externos
 
 ### Query de agregación
 

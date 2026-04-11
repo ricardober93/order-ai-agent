@@ -108,11 +108,12 @@ test('MetricsCollector: trackPaymentCompleted creates metric', async () => {
   const mockRepo = buildMockRepo()
   const collector = new MetricsCollector(mockRepo as any)
 
-  await collector.trackPaymentCompleted('order-1', 25000, 'bold')
+  await collector.trackPaymentCompleted('order-1', 25000, 'cust-1', 'bold')
 
   assert.equal(mockRepo.records.length, 1)
   assert.equal(mockRepo.records[0].metricType, 'payment_completed')
   assert.equal(mockRepo.records[0].orderId, 'order-1')
+  assert.equal(mockRepo.records[0].customerId, 'cust-1')
   assert.equal(mockRepo.records[0].metadata.amount, 25000)
   assert.equal(mockRepo.records[0].metadata.provider, 'bold')
 })
@@ -131,5 +132,5 @@ test('MetricsCollector: track methods do not throw on repo error', async () => {
   await collector.trackOrderCreated('cust-1', order)
   await collector.trackConversationAbandoned('cust-1', { lastActivityAt: new Date().toISOString() })
   await collector.trackConversationWithHuman('cust-1', '+573009999999')
-  await collector.trackPaymentCompleted('order-1', 10000, 'bold')
+  await collector.trackPaymentCompleted('order-1', 10000, 'cust-1', 'bold')
 })

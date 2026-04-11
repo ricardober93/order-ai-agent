@@ -47,10 +47,11 @@ test('MetricRecord: orderCreated factory creates correct record', () => {
 })
 
 test('MetricRecord: paymentCompleted factory creates correct record', () => {
-  const record = MetricRecord.paymentCompleted('order-1', 30000, 'bold')
+  const record = MetricRecord.paymentCompleted('order-1', 30000, 'cust-1', 'bold')
 
   assert.equal(record.metricType, 'payment_completed')
   assert.equal(record.orderId, 'order-1')
+  assert.equal(record.customerId, 'cust-1')
   assert.equal(record.metadata.amount, 30000)
   assert.equal(record.metadata.provider, 'bold')
 })

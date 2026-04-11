@@ -96,11 +96,11 @@ export class MetricRecord extends Entity<IMetricRecordData> {
     })
   }
 
-  static paymentCompleted(orderId: string, amount: Money, provider: string): MetricRecord {
+  static paymentCompleted(orderId: string, amount: Money, customerId: string, provider: string): MetricRecord {
     return new MetricRecord({
       _type: 'metric',
       metricType: 'payment_completed',
-      customerId: '',
+      customerId,
       orderId,
       timestamp: new Date().toISOString(),
       metadata: { amount, provider },

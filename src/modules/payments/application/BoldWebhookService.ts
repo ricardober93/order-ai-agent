@@ -12,7 +12,12 @@ import {
 import type { MetricsCollector } from '../../metrics/application/MetricsCollector.ts'
 
 export interface BoldOrderPaymentServicePort {
-  markOrderAsPaid(paymentId: string): Promise<{ id: string; status: string }>
+  markOrderAsPaid(paymentId: string): Promise<{
+    id: string
+    status: string
+    customerId: string
+    total: number
+  }>
 }
 
 export interface BoldWebhookRequest {
@@ -45,7 +50,7 @@ export class BoldWebhookService {
 
     if (outcome === BOLD_WEBHOOK_OUTCOME.APPROVED) {
       const order = await this.orderService.markOrderAsPaid(payload.payment_id)
-      await this.metricsCollector.trackPaymentCompleted(order.id, order.total, 'bold')
+      await this.metricsCollector.trackPaymentCompleted(order.id, order.total, order.customerId, 'bold')
       return {
         paymentId: payload.payment_id,
         outcome,

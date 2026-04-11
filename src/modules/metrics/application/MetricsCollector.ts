@@ -57,10 +57,10 @@ export class MetricsCollector {
     }
   }
 
-  async trackPaymentCompleted(orderId: string, amount: Money, provider: string): Promise<void> {
+  async trackPaymentCompleted(orderId: string, amount: Money, customerId: string, provider: string): Promise<void> {
     try {
-      await this.repo.create(MetricRecord.paymentCompleted(orderId, amount, provider))
-      this.logger.debug('payment completed tracked', { orderId, amount })
+      await this.repo.create(MetricRecord.paymentCompleted(orderId, amount, customerId, provider))
+      this.logger.debug('payment completed tracked', { orderId, amount, customerId })
     } catch (error) {
       this.logger.error('failed to track payment completed', error)
     }

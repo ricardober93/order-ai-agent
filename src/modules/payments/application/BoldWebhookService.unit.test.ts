@@ -14,7 +14,7 @@ test('BoldWebhookService processes approved webhooks', async () => {
       markOrderAsPaid: async (paymentId: string) => {
         called += 1
         assert.equal(paymentId, 'PAY_1')
-        return { id: 'order-1', status: 'paid', total: 15000 }
+        return { id: 'order-1', status: 'paid', customerId: 'cust-1', total: 15000 }
       },
     },
     {
@@ -66,7 +66,7 @@ test('BoldWebhookService ignores non-final statuses', async () => {
     {
       markOrderAsPaid: async () => {
         called += 1
-        return { id: 'order-1', status: 'paid' }
+        return { id: 'order-1', status: 'paid', customerId: 'cust-1', total: 15000 }
       },
     },
     {
