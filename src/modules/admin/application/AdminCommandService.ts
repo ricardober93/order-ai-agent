@@ -23,6 +23,9 @@ import {
   buildUnknownCommandMessage,
 } from './AdminMessageFormatter.ts'
 import { NotificationService } from '../../notifications/application/NotificationService.ts'
+import type { MetricsCollector } from '../../metrics/application/MetricsCollector.ts'
+import type { MetricsAdminHandler } from '../../metrics/infrastructure/MetricsAdminHandler.ts'
+import { MetricsFormatter } from '../../metrics/application/MetricsFormatter.ts'
 
 type AdminOrderStatus =
   | typeof ORDER_STATUS.PREPARING
@@ -40,6 +43,8 @@ export class AdminCommandService {
     private readonly orderService: OrderService,
     private readonly paymentService: PaymentService,
     private readonly notificationService: NotificationService,
+    private readonly metricsHandler: MetricsAdminHandler,
+    private readonly metricsCollector: MetricsCollector,
   ) {}
 
   canHandle(text?: string): boolean {
@@ -84,6 +89,8 @@ export class AdminCommandService {
           return await this.listPendingPayments()
         case 'payment':
           return await this.paymentDetailsCommand(command.args)
+        case 'metrics':
+          return await this.metricsHandler.handle(command.args)
         default:
           return buildUnknownCommandMessage()
       }
@@ -150,6 +157,11 @@ export class AdminCommandService {
     const action = args[1]?.toLowerCase()
     if (!action || action === 'detail') {
       const order = await this.orderService.getOrder(orderId)
+      await this.metricsCollector.trackConversationWithHuman(
+        order.customerId,
+        senderId || 'unknown',
+        'admin order detail',
+      )
       return buildOrderDetailMessage(order)
     }
 

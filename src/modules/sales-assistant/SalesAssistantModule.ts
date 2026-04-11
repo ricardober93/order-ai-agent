@@ -16,6 +16,7 @@ import { Money } from '../shared/types.ts'
 import { ValidationError } from '../shared/errors.ts'
 import { ORDER_STATUS, SERVICE_MODE, type ServiceMode } from '../orders/domain/OrderTypes.ts'
 import { formatOrderSummary } from '../notifications/templates/OrderTemplates.ts'
+import type { MetricsCollector } from '../metrics/application/MetricsCollector.ts'
 
 type ModifierSelection = {
   groupId: string
@@ -130,6 +131,7 @@ export class SalesAssistantModule {
     private readonly orderService: OrderService,
     private readonly paymentService: PaymentService,
     private readonly notificationService: NotificationService,
+    private readonly metricsCollector: MetricsCollector,
   ) {}
 
   @description('Devuelve el contexto del cliente actual para continuar una conversación de ventas')
@@ -247,6 +249,8 @@ export class SalesAssistantModule {
 
     await this.notificationService.notifyOrderConfirmed(order)
     await this.notificationService.notifyNewOrder(order)
+    await this.metricsCollector.trackConversationClosed(customer.id, order)
+    await this.metricsCollector.trackOrderCreated(customer.id, order)
 
     return {
       customer: customer.toContext(),

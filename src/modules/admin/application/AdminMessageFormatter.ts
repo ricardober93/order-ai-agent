@@ -31,6 +31,15 @@ export function buildAdminHelpMessage(): string {
     )
   }
 
+  commands.push(
+    '',
+    'Comandos de métricas:',
+    '@admin metrics',
+    '@admin metrics today',
+    '@admin metrics yesterday',
+    '@admin metrics week',
+  )
+
   return commands.join('\n')
 }
 

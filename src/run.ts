@@ -35,6 +35,7 @@ import './modules/orders/index.ts'
 import './modules/admin/index.ts'
 import './modules/payments/index.ts'
 import './modules/scheduling/index.ts'
+import './modules/metrics/index.ts'
 
 export type BotChannel = 'cmd' | 'whatsapp'
 

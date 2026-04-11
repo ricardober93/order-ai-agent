@@ -136,6 +136,14 @@ function buildService(rawPhones: string) {
     notifyPaymentScreenshotReceived: async () => {},
   }
 
+  const metricsHandler = {
+    handle: async () => 'Metrics mock',
+  }
+
+  const metricsCollector = {
+    trackConversationWithHuman: async () => {},
+  }
+
   const service = new AdminCommandService(
     new AdminAuthorization(config),
     config,
@@ -143,6 +151,8 @@ function buildService(rawPhones: string) {
     orderService as never,
     paymentService as never,
     notificationService as never,
+    metricsHandler as never,
+    metricsCollector as never,
   )
 
   return { service, calls, product, order }
@@ -246,6 +256,12 @@ test('AdminCommandService: returns domain errors instead of throwing them', asyn
     } as never,
     {
       notifyPaymentScreenshotReceived: async () => {},
+    } as never,
+    {
+      handle: async () => 'Metrics mock',
+    } as never,
+    {
+      trackConversationWithHuman: async () => {},
     } as never,
   )
 
