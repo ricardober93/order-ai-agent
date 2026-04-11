@@ -124,6 +124,10 @@ test('SalesAssistantModule: returns catalog and customer context', async () => {
       notifyOrderConfirmed: async () => {},
       notifyNewOrder: async () => {},
     } as never,
+    {
+      trackConversationClosed: async () => {},
+      trackOrderCreated: async () => {},
+    } as never,
   )
 
   const catalog = await module.showCatalog({

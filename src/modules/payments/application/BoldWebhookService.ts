@@ -9,6 +9,7 @@ import {
   classifyBoldWebhookStatus,
   parseBoldWebhookPayload,
 } from '../domain/BoldTypes.ts'
+import type { MetricsCollector } from '../../metrics/application/MetricsCollector.ts'
 
 export interface BoldOrderPaymentServicePort {
   markOrderAsPaid(paymentId: string): Promise<{ id: string; status: string }>
@@ -31,6 +32,7 @@ export class BoldWebhookService {
   constructor(
     private signatureVerifier: BoldWebhookSignatureVerifier,
     private orderService: BoldOrderPaymentServicePort,
+    private metricsCollector: MetricsCollector,
   ) {}
 
   async handle(request: BoldWebhookRequest): Promise<BoldWebhookResult> {
@@ -43,6 +45,7 @@ export class BoldWebhookService {
 
     if (outcome === BOLD_WEBHOOK_OUTCOME.APPROVED) {
       const order = await this.orderService.markOrderAsPaid(payload.payment_id)
+      await this.metricsCollector.trackPaymentCompleted(order.id, order.total, 'bold')
       return {
         paymentId: payload.payment_id,
         outcome,
