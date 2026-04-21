@@ -35,7 +35,9 @@ import './modules/orders/index.ts'
 import './modules/admin/index.ts'
 import './modules/payments/index.ts'
 import './modules/scheduling/index.ts'
-import './modules/metrics/index.ts'
+import './modules/bot-control/index.ts'
+import { MetricsCollector } from './modules/metrics/application/MetricsCollector.ts'
+import { MetricRepository } from './modules/metrics/infrastructure/MetricRepository.ts'
 
 export type BotChannel = 'cmd' | 'whatsapp'
 
@@ -100,7 +102,9 @@ async function boot() {
   const pool = container.resolve(Pool)
   const orderRepository = new OrderRepository(pool)
   const orderService = new OrderService(orderRepository, notificationService)
-  const boldWebhookService = new BoldWebhookService(boldClient, orderService)
+  const metricRepository = new MetricRepository(pool)
+  const metricCollector = new MetricsCollector(metricRepository)
+  const boldWebhookService = new BoldWebhookService(boldClient, orderService, metricCollector)
   const boldPaymentLinkService = new BoldPaymentLinkService(boldClient, orderRepository)
 
   container.registerInstance(BoldWebhookService, boldWebhookService)

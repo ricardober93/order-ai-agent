@@ -33,6 +33,14 @@ export function buildAdminHelpMessage(): string {
 
   commands.push(
     '',
+    'Comandos del bot:',
+    '@admin bot',
+    '@admin bot on',
+    '@admin bot off',
+  )
+
+  commands.push(
+    '',
     'Comandos de métricas:',
     '@admin metrics',
     '@admin metrics today',

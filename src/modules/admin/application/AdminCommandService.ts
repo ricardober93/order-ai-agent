@@ -10,6 +10,7 @@ import { isManualPaymentEnabled } from '../../payments/application/PaymentServic
 import { AdminAuthorization } from './AdminAuthorization.ts'
 import { AdminConfig } from './AdminConfig.ts'
 import { parseAdminCommand } from './AdminCommandParser.ts'
+import type { BotAdminHandler } from '../../bot-control/application/BotAdminHandler.ts'
 import {
   buildAdminHelpMessage,
   buildMissingAdminsMessage,
@@ -45,6 +46,7 @@ export class AdminCommandService {
     private readonly notificationService: NotificationService,
     private readonly metricsHandler: MetricsAdminHandler,
     private readonly metricsCollector: MetricsCollector,
+    private readonly botAdminHandler: BotAdminHandler,
   ) {}
 
   canHandle(text?: string): boolean {
@@ -91,6 +93,8 @@ export class AdminCommandService {
           return await this.paymentDetailsCommand(command.args)
         case 'metrics':
           return await this.metricsHandler.handle(command.args)
+        case 'bot':
+          return await this.botAdminHandler.handle(command.args, senderId)
         default:
           return buildUnknownCommandMessage()
       }

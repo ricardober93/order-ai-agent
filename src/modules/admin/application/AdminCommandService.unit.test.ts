@@ -144,6 +144,10 @@ function buildService(rawPhones: string) {
     trackConversationWithHuman: async () => {},
   }
 
+  const botAdminHandler = {
+    handle: async () => 'Bot mock',
+  }
+
   const service = new AdminCommandService(
     new AdminAuthorization(config),
     config,
@@ -153,6 +157,7 @@ function buildService(rawPhones: string) {
     notificationService as never,
     metricsHandler as never,
     metricsCollector as never,
+    botAdminHandler as never,
   )
 
   return { service, calls, product, order }
@@ -263,8 +268,53 @@ test('AdminCommandService: returns domain errors instead of throwing them', asyn
     {
       trackConversationWithHuman: async () => {},
     } as never,
+    {
+      handle: async () => 'Bot mock',
+    } as never,
   )
 
   const reply = await unsafeService.handle('@admin order order-1 status preparing', '+573001112233')
   assert.equal(reply, 'Cannot transition order from paid to preparing')
+})
+
+test('AdminCommandService: routes bot commands to BotAdminHandler', async () => {
+  const config = buildConfig('+573001112233')
+  const botCalls: { args: string[]; senderId?: string }[] = []
+
+  const botAdminHandler = {
+    handle: async (args: string[], senderId?: string) => {
+      botCalls.push({ args, senderId })
+      return 'Bot status: ACTIVO'
+    },
+  }
+
+  const service = new AdminCommandService(
+    new AdminAuthorization(config),
+    config,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    {} as never,
+    botAdminHandler as never,
+  )
+
+  const reply = await service.handle('@admin bot', '+573001112233')
+  assert.equal(reply, 'Bot status: ACTIVO')
+  assert.equal(botCalls.length, 1)
+  assert.deepEqual(botCalls[0].args, [])
+  assert.equal(botCalls[0].senderId, '+573001112233')
+
+  const onReply = await service.handle('@admin bot on', '+573001112233')
+  assert.equal(onReply, 'Bot status: ACTIVO')
+  assert.equal(botCalls.length, 2)
+  assert.deepEqual(botCalls[1].args, ['on'])
+})
+
+test('AdminCommandService: non-admin cannot use bot commands', async () => {
+  const { service } = buildService('+573001112233')
+
+  const unauthorized = await service.handle('@admin bot off', '+573009999999')
+  assert.equal(unauthorized, 'No estás autorizado para usar los comandos de administración.')
 })

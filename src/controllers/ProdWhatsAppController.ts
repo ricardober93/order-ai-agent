@@ -1,6 +1,7 @@
 import { MyMindset } from '@/mindsets/MyMindset'
 import { BusinessHoursError } from '@/modules/shared/errors'
 import { BusinessHoursGuard } from '@/modules/scheduling'
+import { BotControlGuard, BotDisabledError } from '@/modules/bot-control'
 import { AdminCommandService } from '@/modules/admin'
 import { CustomerService } from '@/modules/customers'
 import {
@@ -20,6 +21,7 @@ export class ProdWhatsAppController {
     private adminCommandService: AdminCommandService,
     private customerService: CustomerService,
     private businessHoursGuard: BusinessHoursGuard,
+    private botControlGuard: BotControlGuard,
   ) {}
 
   @whatsApp(whatsappBusinessNumber)
@@ -31,6 +33,15 @@ export class ProdWhatsAppController {
     if (adminReply !== null) {
       await context.reply({ text: adminReply })
       return
+    }
+
+    try {
+      await this.botControlGuard.assertEnabled()
+    } catch (error) {
+      if (error instanceof BotDisabledError) {
+        return
+      }
+      throw error
     }
 
     await this.customerService.resolveOrCreateFromSender(senderId)
