@@ -86,6 +86,8 @@ async function boot() {
 
   container.registerType(ChatAdapter, WabotChatAdapter)
   container.registerType(ChatRepository, PgChatRepository)
+  container.registerType(MetricRepository, MetricRepository)
+  container.registerType(MetricsCollector, MetricsCollector)
   const mediaConfig = container.resolve(MediaConfig)
   if (mediaConfig.storageProvider === MEDIA_STORAGE_PROVIDER.SUPABASE) {
     container.registerType(StorageProvider, SupabaseStorageProvider)
@@ -107,6 +109,8 @@ async function boot() {
   const boldWebhookService = new BoldWebhookService(boldClient, orderService, metricCollector)
   const boldPaymentLinkService = new BoldPaymentLinkService(boldClient, orderRepository)
 
+  container.registerInstance(MetricRepository, metricRepository)
+  container.registerInstance(MetricsCollector, metricCollector)
   container.registerInstance(BoldWebhookService, boldWebhookService)
   container.registerInstance(BoldPaymentLinkService, boldPaymentLinkService)
 
