@@ -10,4 +10,11 @@ export interface BusinessConfig {
   workflowPhases: WorkflowPhase[]
   skills: string
   limits: string
+  explicitWorkflow?: string
+  paymentInfo?: {
+    bankName: string
+    accountNumber: string
+    accountType: string
+    accountHolder: string
+  }
 }

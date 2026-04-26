@@ -1,15 +1,15 @@
-export { BotControlConfig, buildDefaultBotControlConfig } from './domain/BotControlConfig.ts'
-export type { IBotControlConfigData } from './domain/BotControlConfig.ts'
+export { BotControlConfig, buildDefaultBotControlConfig } from './entities/BotControlConfig.ts'
+export type { IBotControlConfigData } from './entities/BotControlConfig.ts'
 export {
   BotControlRepository,
   type BotControlRepositoryPort,
-} from './infrastructure/BotControlRepository.ts'
-export { BotControlService, type BotControlStatus } from './application/BotControlService.ts'
-export { BotControlGuard, BotDisabledError } from './application/BotControlGuard.ts'
-export { BotAdminHandler } from './application/BotAdminHandler.ts'
+} from './repositories/BotControlRepository.ts'
+export { BotControlService, type BotControlStatus } from './services/BotControlService.ts'
+export { BotControlGuard, BotDisabledError } from './guards/BotControlGuard.ts'
+export { BotAdminHandler } from './handlers/BotAdminHandler.ts'
 export {
   buildBotStatusMessage,
   buildBotEnabledMessage,
   buildBotDisabledMessage,
   buildBotUnknownSubcommandMessage,
-} from './application/BotControlMessageFormatter.ts'
+} from './formatters/BotControlMessageFormatter.ts'

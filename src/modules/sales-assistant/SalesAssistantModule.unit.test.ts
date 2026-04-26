@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SalesAssistantModule } from './SalesAssistantModule.ts'
-import { Customer } from '../customers/domain/Customer.ts'
-import { Order } from '../orders/domain/Order.ts'
-import { ORDER_STATUS } from '../orders/domain/OrderTypes.ts'
+import { Customer } from '../customers/entities/Customer.ts'
+import { Order } from '../orders/entities/Order.ts'
+import { ORDER_STATUS } from '../orders/types/OrderTypes.ts'
 
 function buildChat() {
   return {

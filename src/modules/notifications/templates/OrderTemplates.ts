@@ -1,6 +1,6 @@
 import { Money } from '../../shared/types.ts'
-import { SERVICE_MODE } from '../../orders/domain/OrderTypes.ts'
-import type { Order } from '../../orders/domain/Order.ts'
+import { SERVICE_MODE } from '../../orders/types/OrderTypes.ts'
+import type { Order } from '../../orders/entities/Order.ts'
 
 function formatMoney(amount: number): string {
   return Money.format(amount)

@@ -1,8 +1,8 @@
 // Orders Module - Public exports
 
-// Domain
-export { Order } from './domain/Order.ts'
-export { ORDER_STATUS, SERVICE_MODE, OrderStateTransitions } from './domain/OrderTypes.ts'
+// Entities
+export { Order } from './entities/Order.ts'
+export { ORDER_STATUS, SERVICE_MODE, OrderStateTransitions } from './types/OrderTypes.ts'
 export type {
   OrderStatus,
   ServiceMode,
@@ -11,12 +11,12 @@ export type {
   ICart,
   ICartItem,
   IOrderSummary,
-} from './domain/OrderTypes.ts'
+} from './types/OrderTypes.ts'
 
-// Application
-export { CartService } from './application/CartService.ts'
-export { OrderService } from './application/OrderService.ts'
-export type { AddToCartRequest, UpdateCartItemRequest } from './application/CartService.ts'
+// Services
+export { CartService } from './services/CartService.ts'
+export { OrderService } from './services/OrderService.ts'
+export type { AddToCartRequest, UpdateCartItemRequest } from './services/CartService.ts'
 
-// Infrastructure
-export { OrderRepository } from './infrastructure/OrderRepository.ts'
+// Repositories
+export { OrderRepository } from './repositories/OrderRepository.ts'

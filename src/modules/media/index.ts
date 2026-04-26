@@ -1,12 +1,12 @@
-export { MediaConfig } from './application/MediaConfig.ts'
+export { MediaConfig } from './config/MediaConfig.ts'
 export {
   MEDIA_STORAGE_PROVIDER,
   parseMediaStorageProvider,
   type MediaStorageProviderName,
-} from './application/MediaStorageProvider.ts'
-export { ImageService } from './application/ImageService.ts'
-export { SupabaseMediaConfig } from './application/SupabaseMediaConfig.ts'
-export type { MediaFileInput, StoredMediaAsset } from './application/StorageProvider.ts'
-export { StorageProvider } from './application/StorageProvider.ts'
-export { FileSystemStorageProvider } from './infrastructure/FileSystemStorageProvider.ts'
-export { SupabaseStorageProvider } from './infrastructure/SupabaseStorageProvider.ts'
+} from './config/MediaStorageProvider.ts'
+export { ImageService } from './services/ImageService.ts'
+export { SupabaseMediaConfig } from './config/SupabaseMediaConfig.ts'
+export type { MediaFileInput, StoredMediaAsset } from './services/StorageProvider.ts'
+export { StorageProvider } from './services/StorageProvider.ts'
+export { FileSystemStorageProvider } from './storage/FileSystemStorageProvider.ts'
+export { SupabaseStorageProvider } from './storage/SupabaseStorageProvider.ts'

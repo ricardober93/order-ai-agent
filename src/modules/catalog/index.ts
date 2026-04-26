@@ -1,8 +1,8 @@
 // Catalog Module - Public exports
 
-// Domain
-export { Category } from './domain/Category.ts'
-export { Product } from './domain/Product.ts'
+// Entities
+export { Category } from './entities/Category.ts'
+export { Product } from './entities/Product.ts'
 export type {
   ICategoryData,
   IProductData,
@@ -10,15 +10,15 @@ export type {
   IModifierGroupData,
   ModifierType,
   IProductSnapshot,
-} from './domain/CatalogTypes.ts'
+} from './types/CatalogTypes.ts'
 
-// Application
+// Services
 export {
   ProductService,
   type CreateProductRequest,
   type UpdateProductRequest,
-} from './application/ProductService.ts'
+} from './services/ProductService.ts'
 
-// Infrastructure
-export { CategoryRepository } from './infrastructure/CategoryRepository.ts'
-export { ProductRepository } from './infrastructure/ProductRepository.ts'
+// Repositories
+export { CategoryRepository } from './repositories/CategoryRepository.ts'
+export { ProductRepository } from './repositories/ProductRepository.ts'

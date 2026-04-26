@@ -1,6 +1,6 @@
 import { Money } from '../../shared/types.ts'
-import { ORDER_STATUS, SERVICE_MODE } from '../../orders/domain/OrderTypes.ts'
-import type { Order } from '../../orders/domain/Order.ts'
+import { ORDER_STATUS, SERVICE_MODE } from '../../orders/types/OrderTypes.ts'
+import type { Order } from '../../orders/entities/Order.ts'
 import { formatOrderSummary } from './OrderTemplates.ts'
 
 function formatMoney(amount: number): string {
@@ -44,12 +44,37 @@ function buildProgressBar(order: Order): string {
     .join(' ')
 }
 
-export function buildCustomerOrderConfirmedMessage(order: Order): string {
-  return [
+export function buildCustomerOrderConfirmedMessage(
+  order: Order,
+  businessPhoneNumber?: string,
+  paymentInfo?: {
+    bankName: string
+    accountNumber: string
+    accountType: string
+    accountHolder: string
+  },
+): string {
+  const lines = [
     'Tu pedido quedó confirmado',
     formatOrderSummary(order),
-    'En breve te comparto el link de pago.',
-  ].join('\n\n')
+  ]
+
+  if (paymentInfo) {
+    lines.push('')
+    lines.push('📱 **Datos para tu transferencia:**')
+    lines.push(`Banco: ${paymentInfo.bankName}`)
+    lines.push(`Tipo: ${paymentInfo.accountType}`)
+    lines.push(`Número: ${paymentInfo.accountNumber}`)
+    lines.push(`Titular: ${paymentInfo.accountHolder}`)
+    lines.push('')
+    lines.push('Por favor realiza la transferencia y envía el comprobante aquí.')
+  } else if (businessPhoneNumber) {
+    lines.push(`Por favor envía el comprobante de pago al WhatsApp ${businessPhoneNumber}.`)
+  } else {
+    lines.push('Por favor envía el comprobante de pago una vez hagas la transferencia.')
+  }
+
+  return lines.join('\n\n')
 }
 
 export function buildCustomerPaymentLinkMessage(order: Order, checkoutUrl: string): string {

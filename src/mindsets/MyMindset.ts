@@ -27,6 +27,10 @@ export class MyMindset implements IMindset {
   }
 
   async workflow(): Promise<string> {
+    // Si está usando TortaBusinessConfig, usar workflow explícito
+    if (this.config.explicitWorkflow) {
+      return this.config.explicitWorkflow
+    }
     return this.config.workflowPhases
       .map((phase, index) => `${index + 1}. ${phase.name}: ${phase.description}`)
       .join(' ')

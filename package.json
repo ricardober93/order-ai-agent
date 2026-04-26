@@ -4,7 +4,7 @@
   "main": "./dist/run.js",
   "type": "module",
   "scripts": {
-    "dev": "node --import=@yucacodes/ts ./src/run.ts",
+    "dev": "node --env-file=.env --import=@yucacodes/ts ./src/run.ts",
     "build": "tsc --noEmit && tsup-node ./src/run.ts --format esm --clean --no-splitting --sourcemap",
     "start": "node ./dist/run.js",
     "fmt": "prettier --write .",
@@ -20,7 +20,7 @@
   "dependencies": {
     "@supabase/phoenix": "^0.4.0",
     "@supabase/supabase-js": "^2.57.0",
-    "@wabot-dev/framework": "0.5.12"
+    "@wabot-dev/framework": "0.5.15"
   },
   "devDependencies": {
     "@swc/core": "1.15.21",

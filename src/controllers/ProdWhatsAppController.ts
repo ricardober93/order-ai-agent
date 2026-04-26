@@ -4,6 +4,7 @@ import {
   chatBot,
   ChatBot,
   chatController,
+  telegram,
   whatsApp,
   type IReceivedMessage,
 } from '@wabot-dev/framework'
@@ -17,7 +18,7 @@ export class ProdWhatsAppController {
     private entrypoint: ChatEntrypoint,
   ) {}
 
-  @whatsApp(whatsappBusinessNumber)
+  @telegram({ botToken: process.env.TELEGRAM_BOT_TOKEN! })
   async onMessage(context: IReceivedMessage) {
     await this.entrypoint.handle(context, this.bot)
   }

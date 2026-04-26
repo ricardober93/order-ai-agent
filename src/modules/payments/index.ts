@@ -5,7 +5,7 @@ export {
   classifyBoldWebhookStatus,
   isBoldWebhookPayload,
   parseBoldWebhookPayload,
-} from './domain/BoldTypes.ts'
+} from './types/BoldTypes.ts'
 
 export type {
   BoldAmountType,
@@ -21,55 +21,55 @@ export type {
   BoldWebhookOutcome,
   BoldWebhookPayload,
   BoldWebhookSignatureVerifier,
-} from './domain/BoldTypes.ts'
+} from './types/BoldTypes.ts'
 
 export {
   PAYMENT_STATUS,
   BOLD_PAYMENT_STATE,
   Payment,
   mapBoldPaymentStatus,
-} from './domain/Payment.ts'
+} from './entities/Payment.ts'
 
-export type { PaymentStatus, IPaymentData, BoldPaymentState } from './domain/Payment.ts'
+export type { PaymentStatus, IPaymentData, BoldPaymentState } from './entities/Payment.ts'
 
 export {
   BoldClient,
   type BoldTransport,
   type BoldTransportRequest,
   type BoldTransportResponse,
-} from './infrastructure/BoldClient.ts'
+} from './clients/BoldClient.ts'
 
-export { MockBoldClient } from './infrastructure/MockBoldClient.ts'
+export { MockBoldClient } from './clients/MockBoldClient.ts'
 
-export { PaymentRepository } from './infrastructure/PaymentRepository.ts'
+export { PaymentRepository } from './repositories/PaymentRepository.ts'
 
-export type { PaymentRepositoryPort } from './infrastructure/PaymentRepository.ts'
+export type { PaymentRepositoryPort } from './repositories/PaymentRepository.ts'
 
-export { PaymentService } from './application/PaymentService.ts'
+export { PaymentService } from './services/PaymentService.ts'
 
 export type {
   PaymentGatewayPort,
   OrderRepositoryPort as PaymentOrderRepositoryPort,
   NotificationServicePort as PaymentNotificationServicePort,
   CreatePaymentLinkOptions,
-} from './application/PaymentService.ts'
+} from './services/PaymentService.ts'
 
-export { BoldWebhookController } from './infrastructure/BoldWebhookController.ts'
+export { BoldWebhookController } from './controllers/BoldWebhookController.ts'
 
-export { BoldPaymentLinkService } from './application/BoldPaymentLinkService.ts'
+export { BoldPaymentLinkService } from './services/BoldPaymentLinkService.ts'
 
 export type {
   BoldPaymentLinkClient,
   BoldPaymentLinkOrderRepositoryPort,
   BoldPaymentLinkResult,
-} from './application/BoldPaymentLinkService.ts'
+} from './services/BoldPaymentLinkService.ts'
 
-export { BoldWebhookService } from './application/BoldWebhookService.ts'
+export { BoldWebhookService } from './services/BoldWebhookService.ts'
 
 export type {
   BoldOrderPaymentServicePort,
   BoldWebhookRequest,
   BoldWebhookResult,
-} from './application/BoldWebhookService.ts'
+} from './services/BoldWebhookService.ts'
 
-export { PaymentReminderCron } from './infrastructure/PaymentReminderCron.ts'
+export { PaymentReminderCron } from './crons/PaymentReminderCron.ts'

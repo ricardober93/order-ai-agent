@@ -1,17 +1,23 @@
 // Metrics Module - Public exports
 
-// Domain
-export { METRIC_TYPE } from './domain/MetricTypes.ts'
-export type { MetricType, MetricSummary, TimePeriod, AbandonContext } from './domain/MetricTypes.ts'
-export { MetricRecord } from './domain/MetricRecord.ts'
-export type { IMetricRecordData } from './domain/MetricRecord.ts'
+// Types
+export { METRIC_TYPE } from './types/MetricTypes.ts'
+export type { MetricType, MetricSummary, TimePeriod, AbandonContext } from './types/MetricTypes.ts'
 
-// Application
-export { MetricsCollector } from './application/MetricsCollector.ts'
-export { MetricsQueryService } from './application/MetricsQueryService.ts'
-export { MetricsFormatter } from './application/MetricsFormatter.ts'
+// Entities
+export { MetricRecord } from './entities/MetricRecord.ts'
+export type { IMetricRecordData } from './entities/MetricRecord.ts'
 
-// Infrastructure
-export { MetricRepository } from './infrastructure/MetricRepository.ts'
-export { MetricsAdminHandler } from './infrastructure/MetricsAdminHandler.ts'
-export { ConversationInactivityCron } from './infrastructure/ConversationInactivityCron.ts'
+// Services
+export { MetricsCollector } from './services/MetricsCollector.ts'
+export { MetricsQueryService } from './services/MetricsQueryService.ts'
+export { MetricsFormatter } from './formatters/MetricsFormatter.ts'
+
+// Repositories
+export { MetricRepository } from './repositories/MetricRepository.ts'
+
+// Handlers
+export { MetricsAdminHandler } from './handlers/MetricsAdminHandler.ts'
+
+// Crons
+export { ConversationInactivityCron } from './crons/ConversationInactivityCron.ts'

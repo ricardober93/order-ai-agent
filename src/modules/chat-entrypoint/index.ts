@@ -1,1 +1,1 @@
-export { ChatEntrypoint } from './application/ChatEntrypoint.ts'
+export { ChatEntrypoint } from './services/ChatEntrypoint.ts'

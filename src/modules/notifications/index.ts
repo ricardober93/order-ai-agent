@@ -1,5 +1,6 @@
-export { NotificationService } from './application/NotificationService.ts'
-export { WhatsAppNotificationSender } from './infrastructure/WhatsAppNotificationSender.ts'
+export { NotificationService } from './services/NotificationService.ts'
+export { NotificationTargets } from './config/NotificationTargets.ts'
+export { WhatsAppNotificationSender } from './senders/WhatsAppNotificationSender.ts'
 export {
   buildAdminNewOrderMessage,
   buildAdminPaymentReceivedMessage,

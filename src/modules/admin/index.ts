@@ -1,7 +1,7 @@
-export { AdminConfig, parseAdminPhoneNumbers, normalizeAdminPhoneNumber } from './application/AdminConfig.ts'
-export { AdminAuthorization } from './application/AdminAuthorization.ts'
-export { isAdminCommand, parseAdminCommand } from './application/AdminCommandParser.ts'
-export { AdminCommandService } from './application/AdminCommandService.ts'
+export { AdminConfig, parseAdminPhoneNumbers, normalizeAdminPhoneNumber } from './config/AdminConfig.ts'
+export { AdminAuthorization } from './services/AdminAuthorization.ts'
+export { isAdminCommand, parseAdminCommand } from './parsers/AdminCommandParser.ts'
+export { AdminCommandService } from './services/AdminCommandService.ts'
 export {
   buildAdminHelpMessage,
   buildMissingAdminsMessage,
@@ -13,4 +13,4 @@ export {
   buildProductsMessage,
   buildUnauthorizedMessage,
   buildUnknownCommandMessage,
-} from './application/AdminMessageFormatter.ts'
+} from './formatters/AdminMessageFormatter.ts'

@@ -4,7 +4,9 @@ export {
   ConfirmOrderRequest,
   CustomerAddressRequest,
   PaymentLinkRequest,
-  SalesAssistantModule,
+  PaymentScreenshotRequest,
   RemoveFromCartRequest,
   UpdateCartItemRequest,
-} from './SalesAssistantModule.ts'
+} from './request/index.ts'
+
+export { SalesAssistantModule } from './SalesAssistantModule.ts'
